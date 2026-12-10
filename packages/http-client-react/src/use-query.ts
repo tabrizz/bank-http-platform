@@ -51,8 +51,10 @@ export function useQuery<TData, TArgs extends unknown[] = []>(
   useEffect(() => {
     if (!enabled) return;
     void store.execute(...argsRef.current);
-    // Al desmontar se cancela la petición. En StrictMode el primer montaje
-    // también pasa por acá, y el store descarta esa respuesta.
+    // Se cancela si cambian los args, si se deshabilita o al desmontar. En
+    // StrictMode el primer montaje también pasa por acá, y el store descarta
+    // esa respuesta. Un `refetch` manual con `enabled: false` no pasa por este
+    // efecto; a ese lo cancela `useRequestStore` al desmontar.
     return () => store.abort();
   }, [store, argsKey, enabled]);
 

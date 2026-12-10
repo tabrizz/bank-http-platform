@@ -176,6 +176,30 @@ describe('useQuery', () => {
     expect(signals[0]?.aborted).toBe(true);
   });
 
+  it('aborts a manual refetch on unmount even when the query is disabled', () => {
+    const signals: AbortSignal[] = [];
+    const { result, unmount } = renderHook(() =>
+      useQuery(
+        (signal) => {
+          signals.push(signal);
+          return deferred<string>().promise;
+        },
+        [],
+        { enabled: false },
+      ),
+    );
+
+    expect(signals).toHaveLength(0);
+    act(() => {
+      void result.current.refetch();
+    });
+    expect(signals).toHaveLength(1);
+
+    unmount();
+
+    expect(signals[0]?.aborted).toBe(true);
+  });
+
   it('under StrictMode ends with the result of the latest request only', async () => {
     const requests: { signal: AbortSignal; request: ReturnType<typeof deferred<string>> }[] = [];
     function Account() {

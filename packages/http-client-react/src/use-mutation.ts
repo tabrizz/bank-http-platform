@@ -26,10 +26,8 @@ export function useMutation<TData, TVariables>(
     setExecutor(mutator);
   });
 
-  // Si el componente se desmonta con una escritura en curso, se cancela para
-  // no actualizar el estado de algo que ya no está en pantalla.
-  useEffect(() => () => store.abort(), [store]);
-
+  // Si el componente se desmonta con una escritura en curso, `useRequestStore`
+  // la cancela para no actualizar el estado de algo que ya no está en pantalla.
   const state = useRequestStore(store);
 
   return {
