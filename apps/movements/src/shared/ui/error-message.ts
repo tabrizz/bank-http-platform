@@ -2,6 +2,7 @@ import { HTTP_ERROR_KIND, type HttpError } from '@fe-platform/http-client';
 import { getApiErrorBody } from '../http/api-error';
 
 const SERVER_ERROR_STATUS = 500;
+const NOT_FOUND_STATUS = 404;
 
 /**
  * Traduce un `HttpError` a un mensaje para la persona usuaria.
@@ -13,23 +14,27 @@ const SERVER_ERROR_STATUS = 500;
 export function getErrorMessage(error: HttpError | undefined): string {
   switch (error?.kind) {
     case HTTP_ERROR_KIND.NETWORK:
-      return 'No pudimos conectarnos. Revisa tu conexión.';
+      return 'No pudimos conectarnos. Revisa tu conexión e intenta nuevamente.';
     case HTTP_ERROR_KIND.TIMEOUT:
-      return 'El servicio tardó demasiado en responder. Intenta nuevamente.';
+      return 'El servicio está tardando más de lo normal. Intenta nuevamente.';
     case HTTP_ERROR_KIND.PARSE:
-      return 'Recibimos una respuesta inesperada del servicio.';
+      return 'No pudimos leer la respuesta del servicio. Intenta nuevamente.';
     case HTTP_ERROR_KIND.ABORTED:
       return 'La operación se canceló.';
     case HTTP_ERROR_KIND.HTTP:
       return getHttpStatusMessage(error);
     default:
-      return 'Ocurrió un error inesperado.';
+      return 'Ocurrió un error inesperado. Intenta nuevamente.';
   }
 }
 
 function getHttpStatusMessage(error: HttpError): string {
   if ((error.status ?? 0) >= SERVER_ERROR_STATUS) {
-    return 'El servicio no está disponible en este momento. Intenta nuevamente.';
+    return 'El servicio no está disponible en este momento. Intenta nuevamente en unos minutos.';
   }
-  return getApiErrorBody(error)?.message ?? 'No pudimos completar la operación.';
+  const apiMessage = getApiErrorBody(error)?.message;
+  if (apiMessage) return apiMessage;
+  return error.status === NOT_FOUND_STATUS
+    ? 'No encontramos lo que buscabas.'
+    : 'No pudimos completar la operación.';
 }

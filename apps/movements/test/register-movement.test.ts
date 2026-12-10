@@ -134,7 +134,7 @@ describe('Register movement', () => {
     });
     await user.click(getButton('Registrar'));
 
-    await vi.waitFor(() => expect(getButton('Registrando...').disabled).toBe(true));
+    await vi.waitFor(() => expect(getButton('Registrando…').disabled).toBe(true));
     release();
     await waitForText('Fallo');
     expect(getButton('Registrar').disabled).toBe(false);

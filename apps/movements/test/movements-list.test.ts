@@ -32,7 +32,7 @@ describe('Movements list', () => {
     mountApp();
 
     const status = document.body.querySelector('[role="status"][aria-busy="true"]');
-    expect(textOf(status)).toBe('Cargando movimientos...');
+    expect(textOf(status)).toBe('Cargando movimientos…');
 
     await waitForList(SEEDED_NEWEST_FIRST);
     const items = document.body.querySelectorAll('ul[aria-label="Movimientos"] li');
@@ -63,7 +63,7 @@ describe('Movements list', () => {
 
     await waitForText('No pudimos cargar tus movimientos');
     expect(textOf(document.body.querySelector('[role="alert"]'))).toContain(
-      'El servicio no está disponible en este momento. Intenta nuevamente.',
+      'El servicio no está disponible en este momento. Intenta nuevamente en unos minutos.',
     );
     expect(console.warn).toHaveBeenCalledWith(
       '[http-error]',

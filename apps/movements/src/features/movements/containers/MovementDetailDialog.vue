@@ -49,7 +49,7 @@ const accountAlias = computed(() => {
     title="Detalle del movimiento"
     description="Información registrada para esta operación."
   >
-    <LoadingState v-if="isLoading" label="Cargando detalle..." :rows="2" />
+    <LoadingState v-if="isLoading" label="Cargando detalle…" :rows="2" />
     <ErrorState
       v-else-if="isError"
       :error="error"

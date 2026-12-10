@@ -56,7 +56,7 @@ async function onSubmit(input: NewMovement): Promise<void> {
   <BaseDialog
     v-model:open="open"
     title="Registrar movimiento"
-    description="Simula un abono o un cargo en una de tus cuentas."
+    description="Registra un abono o un cargo en una de tus cuentas."
   >
     <MovementForm
       :accounts="accounts"

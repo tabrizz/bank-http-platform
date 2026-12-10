@@ -79,7 +79,7 @@ function onCreated(movement: Movement): void {
 
     <h2 id="movements-title" class="text-lg font-semibold">Últimos movimientos</h2>
 
-    <LoadingState v-if="movementsLoading" label="Cargando movimientos..." />
+    <LoadingState v-if="movementsLoading" label="Cargando movimientos…" />
     <ErrorState
       v-else-if="movementsFailed"
       :error="movementsError"

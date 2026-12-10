@@ -3,7 +3,7 @@ import { getScenario, MOCK_SCENARIO, setScenario, type MockScenario } from '@fe-
 import { ref } from 'vue';
 
 /**
- * Herramienta de demo: cambia el comportamiento de la API simulada para
+ * Modo demostración: cambia el comportamiento de la API simulada para
  * mostrar los estados de carga y error sin desconectar la red. Solo se
  * renderiza cuando los mocks están activos.
  */
@@ -11,9 +11,9 @@ const emit = defineEmits<{ change: [scenario: MockScenario] }>();
 
 const options: { value: MockScenario; label: string }[] = [
   { value: MOCK_SCENARIO.NORMAL, label: 'Normal' },
-  { value: MOCK_SCENARIO.SLOW, label: 'Lento' },
-  { value: MOCK_SCENARIO.SERVER_ERROR, label: 'Error del servidor' },
-  { value: MOCK_SCENARIO.NETWORK_ERROR, label: 'Error de red' },
+  { value: MOCK_SCENARIO.SLOW, label: 'Respuesta lenta' },
+  { value: MOCK_SCENARIO.SERVER_ERROR, label: 'Servicio no disponible' },
+  { value: MOCK_SCENARIO.NETWORK_ERROR, label: 'Sin conexión' },
 ];
 
 const scenario = ref<MockScenario>(getScenario());
@@ -26,12 +26,12 @@ function onChange(): void {
 
 <template>
   <aside
-    aria-label="Herramienta de demo"
+    aria-label="Modo demostración"
     class="border-b border-warning-700/30 bg-warning-50 px-4 py-2 text-sm"
   >
     <div class="mx-auto flex max-w-3xl flex-wrap items-center gap-2">
-      <span class="font-medium text-warning-700">Herramienta de demo</span>
-      <label for="mock-scenario" class="text-ink-muted">Escenario del mock</label>
+      <span class="font-medium text-warning-700">Modo demostración</span>
+      <label for="mock-scenario" class="text-ink-muted">Simular respuesta</label>
       <select
         id="mock-scenario"
         v-model="scenario"

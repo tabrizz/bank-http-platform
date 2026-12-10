@@ -14,9 +14,9 @@ function httpError(kind: HttpErrorKind, status?: number, body?: unknown): HttpEr
 
 describe('getErrorMessage', () => {
   it.each([
-    [HTTP_ERROR_KIND.NETWORK, 'No pudimos conectarnos. Revisa tu conexión.'],
-    [HTTP_ERROR_KIND.TIMEOUT, 'El servicio tardó demasiado en responder. Intenta nuevamente.'],
-    [HTTP_ERROR_KIND.PARSE, 'Recibimos una respuesta inesperada del servicio.'],
+    [HTTP_ERROR_KIND.NETWORK, 'No pudimos conectarnos. Revisa tu conexión e intenta nuevamente.'],
+    [HTTP_ERROR_KIND.TIMEOUT, 'El servicio está tardando más de lo normal. Intenta nuevamente.'],
+    [HTTP_ERROR_KIND.PARSE, 'No pudimos leer la respuesta del servicio. Intenta nuevamente.'],
     [HTTP_ERROR_KIND.ABORTED, 'La operación se canceló.'],
   ])('maps the %s kind to a Spanish message', (kind, expected) => {
     expect(getErrorMessage(httpError(kind))).toBe(expected);
@@ -25,7 +25,7 @@ describe('getErrorMessage', () => {
   it('uses a generic message for 5xx even when the server sends one', () => {
     const error = httpError(HTTP_ERROR_KIND.HTTP, 500, { code: 'E', message: 'stack trace' });
     expect(getErrorMessage(error)).toBe(
-      'El servicio no está disponible en este momento. Intenta nuevamente.',
+      'El servicio no está disponible en este momento. Intenta nuevamente en unos minutos.',
     );
   });
 
@@ -43,8 +43,14 @@ describe('getErrorMessage', () => {
     );
   });
 
+  it('explains a 404 without an API message the same way as the accounts app', () => {
+    expect(getErrorMessage(httpError(HTTP_ERROR_KIND.HTTP, 404))).toBe(
+      'No encontramos lo que buscabas.',
+    );
+  });
+
   it('handles a missing error', () => {
-    expect(getErrorMessage(undefined)).toBe('Ocurrió un error inesperado.');
+    expect(getErrorMessage(undefined)).toBe('Ocurrió un error inesperado. Intenta nuevamente.');
   });
 });
 

@@ -161,7 +161,7 @@ function onSubmit(): void {
         :disabled="submitting"
         class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:opacity-60"
       >
-        {{ submitting ? 'Registrando...' : 'Registrar' }}
+        {{ submitting ? 'Registrando…' : 'Registrar' }}
       </button>
     </div>
   </form>

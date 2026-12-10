@@ -3,7 +3,7 @@
  * Esqueleto de carga. El texto oculto en `role="status"` es lo que
  * anuncia un lector de pantalla; las barras grises son solo visuales.
  */
-const { label = 'Cargando...', rows = 3 } = defineProps<{
+const { label = 'Cargando…', rows = 3 } = defineProps<{
   label?: string;
   rows?: number;
 }>();
