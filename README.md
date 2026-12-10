@@ -131,14 +131,16 @@ Se escribe un adaptador que:
 Boceto ilustrativo para Angular (no forma parte del repositorio ni está compilado):
 
 ```ts
-import { DestroyRef, Injectable, InjectionToken, inject, signal } from '@angular/core';
+import { DestroyRef, InjectionToken, inject, signal } from '@angular/core';
 import {
   createRequestStore,
-  type HttpClient,
+  type HttpClient as FeHttpClient, // alias: evita confundirlo con el HttpClient de Angular
   type RequestExecutor,
 } from '@fe-platform/http-client';
 
-export const HTTP_CLIENT = new InjectionToken<HttpClient>('HttpClient');
+// Se registra en `providers` de la app:
+// { provide: FE_HTTP_CLIENT, useValue: createHttpClient({ baseUrl: '/api' }) }
+export const FE_HTTP_CLIENT = new InjectionToken<FeHttpClient>('FeHttpClient');
 
 export function injectQuery<TData, TArgs extends unknown[]>(
   fetcher: RequestExecutor<TData, TArgs>,

@@ -164,7 +164,7 @@ await api.delete('/movements/:id', { params: { id: 'MOV-001' } });
 await api.get<Movement[]>('/movements', { headers: { 'X-Request-Id': crypto.randomUUID() } });
 ```
 
-Si a la ruta le falta un parámetro, la promesa se rechaza con un `Error` común (`Missing value for path parameter ":id"...`) antes de enviar nada. Es un error de programación, no de red, así que no pasa por `onError` ni se convierte en `HttpError`.
+Si a la ruta le falta un parámetro, la promesa se rechaza con un `TypeError` (`Missing value for path parameter ":id"...`) antes de enviar nada. Es un error de programación, no de red, así que no se reintenta, no pasa por `onError` ni se convierte en `HttpError`.
 
 ## Interceptores y `extend()`
 
@@ -194,7 +194,7 @@ const api = createHttpClient({
 });
 ```
 
-`extend(overrides)` crea un cliente nuevo a partir del actual. Los encabezados se combinan, los interceptores se acumulan (primero los del padre) y el resto de campos se reemplaza. Un equipo puede derivar su cliente sin perder la autenticación que configuró la plataforma:
+`extend(overrides)` crea un cliente nuevo a partir del actual. Los encabezados se combinan sin distinguir mayúsculas (`authorization` en el hijo reemplaza a `Authorization` del padre, no se envían los dos), los interceptores se acumulan (primero los del padre) y el resto de campos se reemplaza. Un equipo puede derivar su cliente sin perder la autenticación que configuró la plataforma:
 
 ```ts
 const paymentsApi = api.extend({

@@ -237,7 +237,7 @@ export function RegisterMovement({ accountId }: { accountId: string }) {
 ## Comportamiento
 
 - **`args` se comparan por su `JSON.stringify`.** Un array nuevo con los mismos valores en cada render no dispara otra petición. Los argumentos deben ser serializables: una función o un `Date` dentro de `args` no se comparan bien.
-- **Cancelación automática.** La petición en curso se aborta al desmontar, al cambiar `args` y cuando `enabled` pasa a `false`. `useMutation` también aborta al desmontar.
+- **Cancelación automática.** La petición en curso se aborta al desmontar, al cambiar `args` y cuando `enabled` pasa a `false`. Al desmontar se cancela cualquier petición del hook, también un `refetch()` manual con `enabled: false` y una escritura de `useMutation`.
 - **StrictMode.** En desarrollo React monta, desmonta y vuelve a montar. El primer montaje se aborta y el store descarta su respuesta, así que solo cuenta una.
 - **`refetch` ignora `enabled`.** Una llamada explícita siempre se ejecuta.
 - **Un store por componente.** Dos componentes con la misma consulta hacen dos peticiones; no hay caché compartida.
