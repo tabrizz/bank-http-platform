@@ -25,7 +25,20 @@ pnpm test                # todos los tests del monorepo
 
 Durante `pnpm build`, tsdown muestra `WARN We recommend using the ESM format instead of CommonJS.` por cada librería. Es esperado: se publica también CJS a propósito para equipos con tooling CommonJS (ver [ADR-06](#adr-06-publicar-esm--cjs-con-tsdown-validado-con-publint-y-attw)).
 
-Las apps consumen las librerías desde `dist/`, por eso `pnpm build` va antes de levantarlas.
+Para levantar las dos apps con un solo comando:
+
+```bash
+pnpm dev                 # compila las librerías y levanta las dos apps en paralelo
+```
+
+| App         | Framework | URL                   |
+| ----------- | --------- | --------------------- |
+| Cuentas     | React     | http://localhost:5173 |
+| Movimientos | Vue 3     | http://localhost:5174 |
+
+Son **dos aplicaciones independientes**, como las de dos equipos distintos: cada una tiene su propio build, su puerto y su `package.json`, y ambas instalan la librería como dependencia. Por eso no comparten router ni menú; el encabezado de cada una tiene un link discreto a la otra ("Ver movimientos" / "Ver cuentas").
+
+Para levantar solo una (las apps consumen las librerías desde `dist/`, así que primero va `pnpm build`):
 
 ```bash
 pnpm --filter @fe-platform/accounts-app dev     # Cuentas (React):     http://localhost:5173
@@ -59,15 +72,18 @@ En Movimientos, registrar un cargo mayor al saldo de la cuenta devuelve un 422 y
 
 Las dos apps funcionan sin configurar nada. Las variables tienen valores por defecto en el código y están documentadas en `apps/*/.env.example`. Solo si se quiere cambiar algo, se copia ese archivo como `.env.local` (los `.env*` están en `.gitignore`, salvo el `.env.example`).
 
-| Variable            | Valor por defecto | Para qué sirve                                                        |
-| ------------------- | ----------------- | --------------------------------------------------------------------- |
-| `VITE_USE_MOCKS`    | `true`            | `false` apaga MSW y la barra de demostración, para usar una API real. |
-| `VITE_API_BASE_URL` | `/api`            | URL base del cliente HTTP (y de los mocks).                           |
+| Variable                              | Valor por defecto       | Para qué sirve                                                        |
+| ------------------------------------- | ----------------------- | --------------------------------------------------------------------- |
+| `VITE_USE_MOCKS`                      | `true`                  | `false` apaga MSW y la barra de demostración, para usar una API real. |
+| `VITE_API_BASE_URL`                   | `/api`                  | URL base del cliente HTTP (y de los mocks).                           |
+| `VITE_MOVEMENTS_APP_URL` (Cuentas)    | `http://localhost:5174` | Destino del link "Ver movimientos".                                   |
+| `VITE_ACCOUNTS_APP_URL` (Movimientos) | `http://localhost:5173` | Destino del link "Ver cuentas".                                       |
 
 ### Scripts de la raíz
 
 | Script               | Qué hace                                                        |
 | -------------------- | --------------------------------------------------------------- |
+| `pnpm dev`           | Compila las librerías y levanta las dos apps en paralelo.       |
 | `pnpm build`         | Compila los paquetes de `packages/` con tsdown, publint y attw. |
 | `pnpm build:apps`    | Compila las dos apps con Vite.                                  |
 | `pnpm test`          | Ejecuta Vitest en todos los proyectos.                          |
@@ -354,7 +370,7 @@ Cada entrada sigue el formato Contexto / Decisión / Consecuencias.
 | Adaptadores | Hooks y composables montados en componentes reales: desmontaje, cambio de args, `enabled`, StrictMode.           | Testing Library, Vue Test Utils |
 | Apps        | La app completa con el cliente real y la API simulada, desde lo que ve el usuario.                               | Testing Library + MSW           |
 
-Hoy son 182 tests: 57 del núcleo, 24 de React, 27 de Vue, 14 del mock, 27 de Cuentas y 33 de Movimientos. Las librerías tienen umbrales de cobertura en `vitest.config.ts` (líneas 90, funciones 90, ramas 85, sentencias 90) y `pnpm test:coverage` falla si bajan. MSW corre con `onUnhandledFrame: 'error'`, así ninguna petición sin handler pasa desapercibida.
+Hoy son 184 tests: 57 del núcleo, 24 de React, 27 de Vue, 14 del mock, 28 de Cuentas y 34 de Movimientos. Las librerías tienen umbrales de cobertura en `vitest.config.ts` (líneas 90, funciones 90, ramas 85, sentencias 90) y `pnpm test:coverage` falla si bajan. MSW corre con `onUnhandledFrame: 'error'`, así ninguna petición sin handler pasa desapercibida.
 
 ### Análisis estático
 
