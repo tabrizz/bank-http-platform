@@ -5,14 +5,16 @@ const PATH_PARAM_PATTERN = /:([A-Za-z_]\w*)/g;
 /**
  * Reemplaza los segmentos `:nombre` de la ruta con valores codificados.
  *
- * Si falta un parámetro se lanza un error: es preferible fallar acá que
- * mandar al servidor una URL como `/accounts/:id`.
+ * Si falta un parámetro se lanza un `TypeError`: es preferible fallar acá
+ * que mandar al servidor una URL como `/accounts/:id`. No es un `HttpError`
+ * porque no es una falla del servicio sino un error de programación del
+ * consumidor; por eso tampoco se reintenta ni se reporta a `onError`.
  */
 export function interpolatePath(path: string, params: PathParams = {}): string {
   return path.replaceAll(PATH_PARAM_PATTERN, (_match, key: string) => {
     const value = params[key];
     if (value === undefined) {
-      throw new Error(`Missing value for path parameter ":${key}" in "${path}"`);
+      throw new TypeError(`Missing value for path parameter ":${key}" in "${path}"`);
     }
     return encodeURIComponent(String(value));
   });

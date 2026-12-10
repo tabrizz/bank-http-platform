@@ -203,6 +203,21 @@ describe('headers configuration', () => {
     expect(headers?.get('X-Team')).toBe('movements');
     expect(headers?.get('Authorization')).toBe('Bearer token');
   });
+
+  it('extend() overrides a header that differs only in case instead of joining both', async () => {
+    let headers: Headers | undefined;
+    server.use(
+      http.get(`${BASE_URL}/accounts`, ({ request }) => {
+        headers = request.headers;
+        return HttpResponse.json([]);
+      }),
+    );
+    const base = client({ headers: { Authorization: 'Bearer old' } });
+
+    await base.extend({ headers: { authorization: 'Bearer new' } }).get('/accounts');
+
+    expect(headers?.get('Authorization')).toBe('Bearer new');
+  });
 });
 
 describe('interceptors', () => {
@@ -238,6 +253,19 @@ describe('interceptors', () => {
 });
 
 describe('centralized error handling', () => {
+  it('rejects a missing path param as a TypeError without calling onError or the network', async () => {
+    const onError = vi.fn();
+    const handler = vi.fn(() => HttpResponse.json({}));
+    server.use(http.get(`${BASE_URL}/accounts/:id`, handler));
+
+    await expect(client({ onError }).get('/accounts/:id')).rejects.toThrow(
+      new TypeError('Missing value for path parameter ":id" in "/accounts/:id"'),
+    );
+
+    expect(onError).not.toHaveBeenCalled();
+    expect(handler).not.toHaveBeenCalled();
+  });
+
   it('turns a non-2xx response into an HttpError with status and body', async () => {
     server.use(
       http.get(`${BASE_URL}/accounts/missing`, () =>

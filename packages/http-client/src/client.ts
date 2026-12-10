@@ -140,12 +140,28 @@ export function createHttpClient(config: HttpClientConfig): HttpClient {
   };
 }
 
-/** Combina encabezados globales y de la petición; gana el de la petición. */
-function mergeHeaders(base: RequestOptions['headers'], extra: RequestOptions['headers']): Headers {
+/**
+ * Combina dos grupos de encabezados; ante la misma clave gana `extra`.
+ *
+ * Se hace con `Headers` y no con spread de objetos porque los nombres HTTP
+ * no distinguen mayúsculas. Con `{ ...a, ...b }`, `Authorization` y
+ * `authorization` quedarían como dos claves y `fetch` enviaría ambos valores
+ * unidos por coma (por ejemplo `Bearer viejo, Bearer nuevo`).
+ */
+function combineHeaders(
+  base: RequestOptions['headers'],
+  extra: RequestOptions['headers'],
+): Headers {
   const headers = new Headers(base);
-  for (const [key, value] of Object.entries(extra ?? {})) {
+  new Headers(extra).forEach((value, key) => {
     headers.set(key, value);
-  }
+  });
+  return headers;
+}
+
+/** Encabezados finales de una petición: globales + propios + `Accept` por defecto. */
+function mergeHeaders(base: RequestOptions['headers'], extra: RequestOptions['headers']): Headers {
+  const headers = combineHeaders(base, extra);
   if (!headers.has('Accept')) {
     headers.set('Accept', 'application/json');
   }
@@ -276,7 +292,7 @@ function mergeConfig(
   return {
     ...base,
     ...overrides,
-    headers: { ...base.headers, ...overrides.headers },
+    headers: Object.fromEntries(combineHeaders(base.headers, overrides.headers)),
     interceptors: {
       request: [...(base.interceptors?.request ?? []), ...(overrides.interceptors?.request ?? [])],
       response: [
