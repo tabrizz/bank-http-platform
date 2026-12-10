@@ -128,33 +128,122 @@ Se escribe un adaptador que:
 3. Copie `store.getState()` a su primitiva reactiva dentro de `store.subscribe(...)`.
 4. Llame a `store.abort()` y a la desuscripción cuando el componente se destruya.
 
-Boceto ilustrativo para Angular (no forma parte del repositorio ni está compilado):
+Ejemplo de cómo se vería un adaptador de Angular. **Es solo un boceto para mostrar el camino: no forma parte del repositorio, no está compilado ni probado.** El PDF no pide un tercer framework; el punto es que sumarlo no toca el núcleo.
+
+| Pieza en React / Vue                        | Equivalente en Angular                                                 |
+| ------------------------------------------- | ---------------------------------------------------------------------- |
+| `HttpClientProvider` / plugin con `provide` | `InjectionToken` + `provideFeHttpClient()` en `bootstrapApplication`   |
+| `useSyncExternalStore` / `shallowRef`       | `signal()` actualizado desde `store.subscribe()`                       |
+| Cleanup del efecto / `onScopeDispose`       | `inject(DestroyRef).onDestroy()`                                       |
+| `args` reactivos comparados por JSON        | `computed(() => JSON.stringify(args()))` leído dentro de un `effect()` |
 
 ```ts
-import { DestroyRef, InjectionToken, inject, signal } from '@angular/core';
+// provide.ts: el cliente se registra una vez en la raíz de la app.
+import { InjectionToken, inject, makeEnvironmentProviders } from '@angular/core';
+// Alias: Angular ya tiene su propio `HttpClient` en `@angular/common/http`.
+import type { HttpClient as FeHttpClient } from '@fe-platform/http-client';
+
+export const FE_HTTP_CLIENT = new InjectionToken<FeHttpClient>('FE_HTTP_CLIENT');
+
+export function provideFeHttpClient(client: FeHttpClient) {
+  return makeEnvironmentProviders([{ provide: FE_HTTP_CLIENT, useValue: client }]);
+}
+
+export function injectFeHttpClient(): FeHttpClient {
+  return inject(FE_HTTP_CLIENT);
+}
+```
+
+```ts
+// inject-query.ts: equivalente a `useQuery` (React) y `useQuery` (Vue).
+import {
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+  type Signal,
+} from '@angular/core';
 import {
   createRequestStore,
-  type HttpClient as FeHttpClient, // alias: evita confundirlo con el HttpClient de Angular
+  REQUEST_STATUS,
   type RequestExecutor,
+  type RequestState,
 } from '@fe-platform/http-client';
-
-// Se registra en `providers` de la app:
-// { provide: FE_HTTP_CLIENT, useValue: createHttpClient({ baseUrl: '/api' }) }
-export const FE_HTTP_CLIENT = new InjectionToken<FeHttpClient>('FeHttpClient');
 
 export function injectQuery<TData, TArgs extends unknown[]>(
   fetcher: RequestExecutor<TData, TArgs>,
+  args: Signal<TArgs>,
+  options: { enabled?: Signal<boolean> } = {},
 ) {
   const store = createRequestStore(fetcher);
-  const state = signal(store.getState());
+  const state = signal<RequestState<TData>>(store.getState());
+
+  // Puente store → signal: el único punto que conoce la reactividad de Angular.
   const unsubscribe = store.subscribe(() => state.set(store.getState()));
+
+  // Igual que React y Vue, los args se comparan por contenido (JSON) y no por
+  // identidad: un array nuevo con los mismos valores no dispara otra petición.
+  const argsKey = computed(() => JSON.stringify(args()));
+  let wasEnabled = false;
+
+  effect(() => {
+    argsKey(); // dependencia: solo se re-ejecuta si cambia el contenido de args
+    const enabled = options.enabled?.() ?? true;
+    // `untracked`: lo que lea `execute` no se vuelve dependencia del effect.
+    untracked(() => {
+      if (enabled) void store.execute(...args());
+      else if (wasEnabled) store.abort(); // solo al pasar de true a false
+      wasEnabled = enabled;
+    });
+  });
+
+  // Equivale al cleanup de React y a `onScopeDispose` de Vue.
   inject(DestroyRef).onDestroy(() => {
     unsubscribe();
     store.abort();
   });
-  return { state: state.asReadonly(), execute: store.execute };
+
+  return {
+    state: state.asReadonly(),
+    isLoading: computed(() => state().status === REQUEST_STATUS.LOADING),
+    isError: computed(() => state().status === REQUEST_STATUS.ERROR),
+    refetch: () => store.execute(...args()),
+    abort: store.abort,
+  };
 }
 ```
+
+```ts
+// Uso en un componente standalone (en un inicializador de campo, que es
+// contexto de inyección; `effect` e `inject` no funcionan fuera de él).
+@Component({
+  selector: 'app-accounts',
+  template: `
+    @if (accounts.isLoading()) {
+      <p role="status">Cargando cuentas…</p>
+    } @else if (accounts.isError()) {
+      <p role="alert">No pudimos cargar las cuentas.</p>
+    } @else {
+      @for (account of accounts.state().data ?? []; track account.id) {
+        <p>{{ account.id }}</p>
+      }
+    }
+  `,
+})
+export class AccountsComponent {
+  private readonly service = createAccountsService(injectFeHttpClient());
+  readonly accounts = injectQuery(this.service.listAccounts, signal<[]>([]));
+}
+
+// main.ts
+bootstrapApplication(AppComponent, {
+  providers: [provideFeHttpClient(createHttpClient({ baseUrl: '/api' }))],
+});
+```
+
+`createAccountsService` es el mismo servicio que usa la app de Cuentas: el código que habla con la API se reutiliza tal cual entre frameworks. Un `injectMutation` sería análogo, sin el `effect` y con `mutate: store.execute`.
 
 El núcleo no cambia. El adaptador nuevo se publica como paquete propio con el núcleo como peer dependency.
 
