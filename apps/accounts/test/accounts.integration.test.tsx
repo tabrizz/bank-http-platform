@@ -22,6 +22,39 @@ afterEach(() => {
 afterAll(() => server.close());
 
 describe('accounts list', () => {
+  it('shows the skeleton instead of the previous list when retrying after an error', async () => {
+    const { user } = renderApp();
+    await screen.findByRole('list', { name: 'Mis cuentas' });
+    server.use(
+      http.get(`${TEST_BASE_URL}/accounts`, () =>
+        HttpResponse.json({ code: 'INTERNAL_ERROR', message: 'boom' }, { status: 500 }),
+      ),
+    );
+    await user.click(screen.getByRole('button', { name: 'Recargar' }));
+    const alert = await screen.findByRole('alert');
+    expect(screen.queryByRole('list', { name: 'Mis cuentas' })).toBeNull();
+
+    let releaseResponse: (() => void) | undefined;
+    const gate = new Promise<void>((resolve) => {
+      releaseResponse = resolve;
+    });
+    server.resetHandlers();
+    server.use(
+      http.get(`${TEST_BASE_URL}/accounts`, async () => {
+        await gate;
+        return undefined;
+      }),
+    );
+    await user.click(within(alert).getByRole('button', { name: 'Reintentar' }));
+
+    expect(await screen.findByRole('status', { name: 'Cargando cuentas…' })).toBeTruthy();
+    expect(screen.queryByRole('list', { name: 'Mis cuentas' })).toBeNull();
+    expect(screen.queryByText('Actualizando cuentas…')).toBeNull();
+
+    releaseResponse?.();
+    expect(await screen.findByRole('list', { name: 'Mis cuentas' })).toBeTruthy();
+  });
+
   it('keeps the accounts visible and announces the update while reloading', async () => {
     const { user } = renderApp();
     const list = await screen.findByRole('list', { name: 'Mis cuentas' });
