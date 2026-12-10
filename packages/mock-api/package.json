@@ -1,0 +1,29 @@
+{
+  "name": "@fe-platform/mock-api",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Simulated banking REST API (MSW handlers and in-memory data) shared by the reference consumers.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./node": "./src/node.ts",
+    "./browser": "./src/browser.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@fe-platform/http-client": "workspace:^",
+    "@types/node": "^24.19.4",
+    "@vitest/coverage-v8": "^5.1.2",
+    "msw": "^3.0.10",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  },
+  "peerDependencies": {
+    "msw": "^3.0.0"
+  }
+}
