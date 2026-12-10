@@ -26,12 +26,12 @@ function onChange(): void {
 
 <template>
   <aside
-    aria-label="Herramientas de demostración"
+    aria-label="Herramienta de demo"
     class="border-b border-warning-700/30 bg-warning-50 px-4 py-2 text-sm"
   >
     <div class="mx-auto flex max-w-3xl flex-wrap items-center gap-2">
-      <span class="font-medium text-warning-700">Demo · API simulada</span>
-      <label for="mock-scenario" class="text-ink-muted">Escenario</label>
+      <span class="font-medium text-warning-700">Herramienta de demo</span>
+      <label for="mock-scenario" class="text-ink-muted">Escenario del mock</label>
       <select
         id="mock-scenario"
         v-model="scenario"
