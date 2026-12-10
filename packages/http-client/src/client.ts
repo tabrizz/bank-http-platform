@@ -38,9 +38,11 @@ interface RequestOrigin {
  * const { data } = await api.get<Account[]>('/accounts');
  */
 export function createHttpClient(config: HttpClientConfig): HttpClient {
-  // `bind` evita el error "Illegal invocation" de algunos navegadores cuando
-  // `fetch` se invoca separado de `window`.
-  const fetchImpl = config.fetch ?? globalThis.fetch.bind(globalThis);
+  // El `fetch` global se busca en cada petición y no al crear el cliente.
+  // Así se respetan los polyfills, las herramientas de monitoreo o los mocks
+  // que lo reemplacen después. Llamarlo como `globalThis.fetch(...)` evita
+  // además el error "Illegal invocation" de algunos navegadores.
+  const fetchImpl: typeof fetch = config.fetch ?? ((input, init) => globalThis.fetch(input, init));
 
   /**
    * Punto central de manejo de errores. Notifica a `onError` y relanza.

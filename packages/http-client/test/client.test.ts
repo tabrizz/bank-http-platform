@@ -132,6 +132,32 @@ describe('HTTP verbs', () => {
   });
 });
 
+describe('fetch resolution', () => {
+  it('uses the global fetch current at request time, not at creation time', async () => {
+    // Un polyfill, una herramienta de monitoreo o MSW pueden reemplazar
+    // `fetch` después de crear el cliente; el cliente debe respetarlo.
+    const api = client();
+    const replacement = vi.fn(async () => Response.json(['from replacement']));
+    vi.stubGlobal('fetch', replacement);
+
+    try {
+      const response = await api.get('/accounts');
+      expect(response.data).toEqual(['from replacement']);
+      expect(replacement).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('prefers an explicitly configured fetch', async () => {
+    const custom = vi.fn(async () => Response.json(['custom']));
+
+    const response = await client({ fetch: custom }).get('/accounts');
+
+    expect(response.data).toEqual(['custom']);
+  });
+});
+
 describe('headers configuration', () => {
   it('merges global and per-request headers, request headers win', async () => {
     let headers: Headers | undefined;
