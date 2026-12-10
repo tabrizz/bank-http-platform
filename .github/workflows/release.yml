@@ -1,13 +1,13 @@
-# Entrega continua con Changesets.
+# Versionamiento con Changesets.
 #
 # 1. Cada PR que cambia una librería incluye un archivo en .changeset/ con
 #    el tipo de cambio (patch, minor, major) y una descripción.
 # 2. Al llegar a main, este workflow abre (o actualiza) un PR "version
 #    packages" que sube las versiones y escribe los CHANGELOG.
-# 3. Al mergear ese PR, publica los paquetes en el registro.
 #
-# La publicación solo se activa si existe el secreto NPM_TOKEN; sin él, el
-# flujo igual versiona y genera los changelogs.
+# El paquete distribuible es el .tgz que genera el job `package` del CI.
+# Publicarlo en un registro queda fuera del alcance del caso; sería un paso
+# más en este mismo workflow cuando una organización lo necesite.
 name: Release
 
 on:
@@ -17,7 +17,6 @@ on:
 permissions:
   contents: write
   pull-requests: write
-  id-token: write
 
 concurrency:
   group: release
@@ -25,10 +24,8 @@ concurrency:
 
 jobs:
   release:
-    name: Version and publish
+    name: Version packages
     runs-on: ubuntu-latest
-    env:
-      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
     steps:
       - uses: actions/checkout@v7
 
@@ -38,29 +35,10 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
-          registry-url: https://registry.npmjs.org
 
       - run: pnpm install --frozen-lockfile
 
-      - name: Build libraries
-        run: pnpm build
-
-      - name: Create version PR or publish
-        if: ${{ env.NPM_TOKEN != '' }}
-        uses: changesets/action@v2
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          version-script: pnpm version-packages
-          publish-script: pnpm release
-          pr-title: 'chore(release): version packages'
-          commit-message: 'chore(release): version packages'
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NPM_CONFIG_PROVENANCE: true
-
-      - name: Create version PR (no registry configured)
-        if: ${{ env.NPM_TOKEN == '' }}
+      - name: Create or update the version PR
         uses: changesets/action@v2
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}

@@ -21,8 +21,7 @@
     "test:coverage": "pnpm -r test:coverage",
     "changeset": "changeset",
     "version-packages": "changeset version",
-    "pack:packages": "changeset pack --out-dir dist-packages",
-    "release": "changeset publish"
+    "pack:packages": "changeset pack --out-dir dist-packages"
   },
   "devDependencies": {
     "@changesets/cli": "^3.1.0",

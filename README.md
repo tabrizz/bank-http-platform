@@ -270,15 +270,14 @@ El smoke test (`scripts/smoke-test-packages.sh`) instala los tarballs con npm en
 
 ### `release.yml`: cada push a `main`
 
-Usa `changesets/action`. Si hay changesets pendientes, abre o actualiza el PR `chore(release): version packages`, que sube las versiones y escribe los `CHANGELOG.md`. Al mergear ese PR, publica en npm con provenance.
+Usa `changesets/action`. Si hay changesets pendientes, abre o actualiza el PR `chore(release): version packages`, que sube las versiones y escribe los `CHANGELOG.md`. El paquete distribuible es el `.tgz` que deja el job `package` del CI; publicarlo en un registro (npm o uno privado de la organización) queda fuera del alcance del caso y sería un paso más en este workflow.
 
-### Secretos y variables que activan pasos opcionales
+### Secretos y variables opcionales
 
-| Nombre           | Tipo     | Efecto                                                                                                          |
-| ---------------- | -------- | --------------------------------------------------------------------------------------------------------------- |
-| `SONAR_TOKEN`    | Secreto  | Activa el análisis de SonarQube en `quality`. Sin él, el paso se omite.                                         |
-| `SONAR_HOST_URL` | Variable | URL del servidor SonarQube propio.                                                                              |
-| `NPM_TOKEN`      | Secreto  | Activa la publicación. Sin él, el flujo igual abre el PR de versiones y genera los changelogs, pero no publica. |
+| Nombre           | Tipo     | Efecto                                                                  |
+| ---------------- | -------- | ----------------------------------------------------------------------- |
+| `SONAR_TOKEN`    | Secreto  | Activa el análisis de SonarQube en `quality`. Sin él, el paso se omite. |
+| `SONAR_HOST_URL` | Variable | URL del servidor SonarQube propio.                                      |
 
 ## Estrategia de evolución y versionamiento
 
