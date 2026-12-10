@@ -354,7 +354,7 @@ Cada entrada sigue el formato Contexto / Decisión / Consecuencias.
 | Adaptadores | Hooks y composables montados en componentes reales: desmontaje, cambio de args, `enabled`, StrictMode.           | Testing Library, Vue Test Utils |
 | Apps        | La app completa con el cliente real y la API simulada, desde lo que ve el usuario.                               | Testing Library + MSW           |
 
-Hoy son 178 tests: 56 del núcleo, 24 de React, 27 de Vue, 14 del mock, 26 de Cuentas y 32 de Movimientos. Las librerías tienen umbrales de cobertura en `vitest.config.ts` (líneas 90, funciones 90, ramas 85, sentencias 90) y `pnpm test:coverage` falla si bajan. MSW corre con `onUnhandledFrame: 'error'`, así ninguna petición sin handler pasa desapercibida.
+Hoy son 182 tests: 57 del núcleo, 24 de React, 27 de Vue, 14 del mock, 27 de Cuentas y 33 de Movimientos. Las librerías tienen umbrales de cobertura en `vitest.config.ts` (líneas 90, funciones 90, ramas 85, sentencias 90) y `pnpm test:coverage` falla si bajan. MSW corre con `onUnhandledFrame: 'error'`, así ninguna petición sin handler pasa desapercibida.
 
 ### Análisis estático
 
