@@ -1,0 +1,361 @@
+# Frontend Platform HTTP
+
+Librería HTTP en TypeScript, independiente de frameworks, con adaptadores para React y Vue y dos aplicaciones de referencia que la consumen como dependencia.
+
+## Qué problema resuelve
+
+Cuando cada equipo de frontend escribe su propio cliente HTTP, terminan con varias versiones de lo mismo: cómo se arma la URL, qué encabezados se envían, cómo se distingue un error de red de un 500, cuándo reintentar y cómo mostrar "cargando". Cada versión falla de forma distinta y cada mejora hay que repetirla en todos los proyectos.
+
+Este monorepo centraliza esa parte en un paquete versionado:
+
+- **`@fe-platform/http-client`**: GET, POST, PUT y DELETE con respuestas tipadas, configuración de URL base y encabezados, un único `HttpError` con `kind`, `onError` centralizado, timeout, reintentos seguros y un store observable para los estados de carga.
+- **Adaptadores** finos para React (hooks) y Vue (composables) sobre ese store.
+- **Dos consumidores**: Cuentas en React y Movimientos en Vue 3, que instalan la librería como cualquier otro equipo.
+
+## Inicio rápido
+
+Requisitos: Node `>= 20.19` (CI usa Node 24, según `.nvmrc`) y pnpm 12. La versión exacta de pnpm está fijada en `packageManager`; con Corepack se activa sola:
+
+```bash
+corepack enable          # si su Node no incluye Corepack: npm i -g corepack
+pnpm install             # instala el workspace y los hooks de git
+pnpm build               # compila las librerías (ESM + CJS + tipos)
+pnpm test                # todos los tests del monorepo
+```
+
+Las apps consumen las librerías desde `dist/`, por eso `pnpm build` va antes de levantarlas.
+
+```bash
+pnpm --filter @fe-platform/accounts-app dev     # Cuentas (React):     http://localhost:5173
+pnpm --filter @fe-platform/movements-app dev    # Movimientos (Vue):   http://localhost:5174
+```
+
+Las apps arrancan con una API simulada (MSW) y muestran una barra "Herramienta de demo" con un selector de escenarios: **Normal**, **Lento** (2,5 s de latencia), **Error del servidor** (500) y **Error de red**. Sirve para ver los estados de carga y error sin desconectar la red. Con `VITE_USE_MOCKS=false` los mocks y la barra se desactivan.
+
+### Scripts de la raíz
+
+| Script               | Qué hace                                                        |
+| -------------------- | --------------------------------------------------------------- |
+| `pnpm build`         | Compila los paquetes de `packages/` con tsdown, publint y attw. |
+| `pnpm build:apps`    | Compila las dos apps con Vite.                                  |
+| `pnpm test`          | Ejecuta Vitest en todos los proyectos.                          |
+| `pnpm test:coverage` | Igual, con cobertura (reportes `text` y `lcov`).                |
+| `pnpm typecheck`     | `tsc` / `vue-tsc` en todos los proyectos.                       |
+| `pnpm lint`          | ESLint con reglas de SonarJS.                                   |
+| `pnpm format:check`  | Prettier en modo verificación.                                  |
+| `pnpm changeset`     | Registra un cambio para el próximo release.                     |
+| `pnpm pack:packages` | Genera los `.tgz` publicables en `dist-packages/`.              |
+
+## Estructura del monorepo
+
+```text
+packages/
+  http-client/          núcleo: cliente HTTP, HttpError, request store (publicable)
+  http-client-react/    hooks: HttpClientProvider, useQuery, useMutation (publicable)
+  http-client-vue/      composables: plugin, useQuery, useMutation (publicable)
+  mock-api/             API bancaria simulada con MSW, para navegador y tests (privado)
+  ui-tokens/            tema compartido de Tailwind v4 (privado)
+apps/
+  accounts/             consumidor React: listar cuentas y ver su detalle
+  movements/            consumidor Vue 3: listar, ver detalle y registrar movimientos
+scripts/
+  smoke-test-packages.sh  instala los .tgz fuera del monorepo y prueba ESM y CJS
+.github/workflows/      ci.yml y release.yml
+.changeset/             configuración de Changesets
+```
+
+Documentación por paquete:
+
+- [`@fe-platform/http-client`](packages/http-client/README.md): configuración, errores, reintentos, store.
+- [`@fe-platform/http-client-react`](packages/http-client-react/README.md)
+- [`@fe-platform/http-client-vue`](packages/http-client-vue/README.md)
+- [`@fe-platform/mock-api`](packages/mock-api/README.md)
+- Apps: [Cuentas](apps/accounts/README.md) y [Movimientos](apps/movements/README.md)
+
+## Arquitectura
+
+```text
+                ┌──────────────────────────────────────────────┐
+                │ @fe-platform/http-client  (TypeScript puro)  │
+                │  createHttpClient   → fetch, HttpError,      │
+                │                       reintentos, onError    │
+                │  createRequestStore → idle/loading/success/  │
+                │                       error, subscribe()     │
+                └───────────────┬──────────────────────────────┘
+                                │ peerDependency
+              ┌─────────────────┴─────────────────┐
+   ┌──────────▼────────────┐           ┌──────────▼────────────┐
+   │ http-client-react     │           │ http-client-vue       │
+   │ useSyncExternalStore  │           │ shallowRef + watch    │
+   └──────────┬────────────┘           └──────────┬────────────┘
+              │                                   │
+   ┌──────────▼────────────┐           ┌──────────▼────────────┐
+   │ apps/accounts (React) │           │ apps/movements (Vue)  │
+   └──────────┬────────────┘           └──────────┬────────────┘
+              └──────────────┬────────────────────┘
+                             ▼
+                 /api  ←  MSW (@fe-platform/mock-api)
+```
+
+### Flujo de una petición
+
+```text
+api.get('/accounts/:id', { params, query, headers, signal })
+  1. buildUrl         baseUrl + ruta con :params codificados + query (omite null/undefined)
+  2. headers          los del cliente + los de la petición (gana la petición) + Accept: json
+  3. body             objeto → JSON + Content-Type; FormData, Blob y string pasan tal cual
+  4. interceptores    de request, en orden (por ejemplo, Authorization)
+  5. fetch            con la señal del consumidor combinada con el timeout
+  6. interceptores    de response
+  7. parseo           204 → undefined; JSON si el Content-Type lo indica; si no, texto
+  8. status no 2xx    → HttpError { kind: 'http', status, body }
+  error               → toHttpError → ¿método idempotente y falla transitoria? reintenta con backoff
+                                    → si no, onError (salvo cancelaciones) y rechaza
+```
+
+En las apps, el componente llama a `useQuery(service.getAccount, [id])`. El hook crea un `RequestStore`, el store llama al servicio con un `AbortSignal` y el servicio usa el cliente. El componente solo lee `isLoading`, `data` y `error`.
+
+### Por qué un núcleo agnóstico y adaptadores finos
+
+Toda la lógica que vale la pena probar vive una sola vez en TypeScript puro: la clasificación de errores, los reintentos, la cancelación y la regla de "gana la última petición". El `RequestStore` expone el contrato `subscribe` / `getState`, que es exactamente lo que pide `useSyncExternalStore` en React y lo que un `shallowRef` necesita en Vue. Cada adaptador ocupa unas 150 líneas y solo traduce ese contrato a la reactividad de su framework. Por eso los dos se comportan igual: la regla está en un solo lugar.
+
+### Cómo se suma un framework nuevo
+
+Se escribe un adaptador que:
+
+1. Provea el `HttpClient` con el mecanismo de inyección del framework.
+2. Cree un `RequestStore` por uso, con `createRequestStore(executor)`.
+3. Copie `store.getState()` a su primitiva reactiva dentro de `store.subscribe(...)`.
+4. Llame a `store.abort()` y a la desuscripción cuando el componente se destruya.
+
+Boceto ilustrativo para Angular (no forma parte del repositorio ni está compilado):
+
+```ts
+import { DestroyRef, Injectable, InjectionToken, inject, signal } from '@angular/core';
+import {
+  createRequestStore,
+  type HttpClient,
+  type RequestExecutor,
+} from '@fe-platform/http-client';
+
+export const HTTP_CLIENT = new InjectionToken<HttpClient>('HttpClient');
+
+export function injectQuery<TData, TArgs extends unknown[]>(
+  fetcher: RequestExecutor<TData, TArgs>,
+) {
+  const store = createRequestStore(fetcher);
+  const state = signal(store.getState());
+  const unsubscribe = store.subscribe(() => state.set(store.getState()));
+  inject(DestroyRef).onDestroy(() => {
+    unsubscribe();
+    store.abort();
+  });
+  return { state: state.asReadonly(), execute: store.execute };
+}
+```
+
+El núcleo no cambia. El adaptador nuevo se publica como paquete propio con el núcleo como peer dependency.
+
+## Decisiones arquitectónicas
+
+Cada entrada sigue el formato Contexto / Decisión / Consecuencias.
+
+### ADR-01. `fetch` nativo, sin dependencias de runtime
+
+- **Contexto:** la librería debe funcionar en cualquier framework, en el navegador y en Node, y ser fácil de auditar.
+- **Decisión:** usar `fetch` y `AbortSignal` nativos. No usar Axios ni otro cliente.
+- **Consecuencias:** cero dependencias en producción y menos superficie de vulnerabilidades. Se requiere `AbortSignal.any` (Node `>= 20.3`, navegadores de 2024 en adelante). El `fetch` global se busca en cada petición, así respeta polyfills, herramientas de monitoreo y MSW instalados después de crear el cliente.
+
+### ADR-02. Un único `HttpError` con `kind` y `onError` centralizado
+
+- **Contexto:** `fetch` rechaza con `TypeError` si no hay red, con `DOMException` si se aborta, y no rechaza ante un 500. Cada equipo reimplementaba esa clasificación.
+- **Decisión:** normalizar toda falla en `HttpError` con `kind`: `http`, `network`, `timeout`, `aborted` o `parse`. Ofrecer `onError` en la configuración como punto único de reporte.
+- **Consecuencias:** la UI resuelve los mensajes con un solo `switch (error.kind)`. La telemetría o el cierre de sesión ante un 401 se conectan en un lugar. Las cancelaciones no llegan a `onError` porque son intencionales.
+
+### ADR-03. Reintentos solo en métodos idempotentes y fallas transitorias
+
+- **Contexto:** reintentar mejora la resiliencia, pero repetir un POST puede registrar dos veces el mismo movimiento.
+- **Decisión:** reintentar solo GET, PUT y DELETE, y solo ante `network`, `timeout` o status 408, 429, 502, 503 y 504. Backoff exponencial (`delayMs`, `2×`, `4×`). Sin reintentos por defecto.
+- **Consecuencias:** un 400, un 404 o un 500 fallan de inmediato. No hay jitter ni lectura de `Retry-After`; quedan como evolución.
+
+### ADR-04. `RequestStore` observable donde gana la última petición
+
+- **Contexto:** los estados de carga y las condiciones de carrera (una respuesta vieja que pisa una nueva) se resolvían en cada componente.
+- **Decisión:** un store en TypeScript puro con estados `idle → loading → success | error`. Un `execute` nuevo aborta y descarta el anterior. El dato previo se conserva mientras recarga, `execute` nunca rechaza y cancelar no es error.
+- **Consecuencias:** React y Vue comparten la misma lógica y los mismos tests. No hay caché compartida entre componentes: dos usos de la misma consulta hacen dos peticiones.
+
+### ADR-05. El núcleo es peer dependency de los adaptadores
+
+- **Contexto:** si cada adaptador trajera su propia copia del núcleo, una app podría tener dos clases `HttpError` y `instanceof` fallaría.
+- **Decisión:** declarar `@fe-platform/http-client` como `peerDependency` de los adaptadores, sin reexportarlo. Como respaldo, `isHttpError` también revisa la forma del objeto.
+- **Consecuencias:** la app instala el núcleo explícitamente y hay una sola copia en el bundle. Los rangos de peer pasan a ser parte del contrato de versiones.
+
+### ADR-06. Publicar ESM + CJS con tsdown, validado con publint y attw
+
+- **Contexto:** los equipos consumidores tienen tooling variado, algunos todavía con Jest en CJS. tsup, la opción habitual, declara en su README que ya no se mantiene activamente y recomienda tsdown.
+- **Decisión:** compilar con tsdown a ESM, CJS y tipos para ambos. publint y `@arethetypeswrong` corren en cada build y fallan si `exports` o los tipos no resuelven.
+- **Consecuencias:** un paquete mal empaquetado se detecta en el build y no en el proyecto del consumidor. CI además instala los `.tgz` en un proyecto vacío y los importa en ESM y CJS.
+
+### ADR-07. MSW compartido para el navegador y los tests
+
+- **Contexto:** las apps necesitan una API para la demo y los tests de integración necesitan respuestas realistas.
+- **Decisión:** un paquete `mock-api` con handlers de MSW y una base en memoria. El navegador lo usa con un Service Worker y Node con `setupServer`, ambos con los mismos handlers.
+- **Consecuencias:** la app y sus pruebas hablan con el mismo "backend" y los tests ejercitan `fetch` real. Los escenarios permiten mostrar carga y error a demanda. MSW se carga con import dinámico y no entra al bundle principal.
+
+### ADR-08. Radix (React) y Reka UI (Vue), con Tailwind v4 y tokens compartidos
+
+- **Contexto:** un modal accesible exige foco atrapado, cierre con Escape, `aria-modal` y devolver el foco. Escribirlo a mano en dos frameworks duplica trabajo y riesgo.
+- **Decisión:** componentes headless: Radix en React y Reka UI en Vue, que es el port de Radix y tiene la misma anatomía. Estilos con Tailwind v4 y un tema común en `@fe-platform/ui-tokens`. Se descartó Headless UI para Vue (sin versiones nuevas desde septiembre de 2024) y shadcn (copia componentes al repo y sube la duplicación que mide SonarQube).
+- **Consecuencias:** ambas apps se ven igual sin compartir componentes. La paleta es neutra y no imita a ninguna entidad real.
+
+### ADR-09. TypeScript 6.0
+
+- **Contexto:** TypeScript 7 es el port nativo en Go, y `typescript-eslint` todavía no lo soporta (su peer exige `< 6.1.0`).
+- **Decisión:** fijar TypeScript `~6.0.3` con configuración estricta (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`).
+- **Consecuencias:** el lint con tipos funciona. La migración a 7 queda pendiente hasta que el tooling la soporte.
+
+### ADR-10. Fuera de alcance: TanStack Query y microfrontends
+
+- **Contexto:** el caso pide implementar el manejo de errores y los estados de carga, y que dos consumidores compartan una librería.
+- **Decisión:** no usar TanStack Query, porque resolvería justo el requisito que se pide construir. No montar un shell de microfrontends, porque el problema es compartir una librería y no componer una pantalla entre equipos.
+- **Consecuencias:** el alcance queda enfocado. Ambas opciones son compatibles con la librería y aparecen en la [hoja de ruta](#hoja-de-ruta).
+
+## Calidad
+
+### Estrategia de pruebas
+
+| Nivel       | Qué se prueba                                                                                                    | Herramientas                    |
+| ----------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| Unitario    | URL y query, clasificación de errores, `RequestStore` con promesas controladas, formateadores y textos de error. | Vitest                          |
+| Integración | Cliente con `fetch` real contra MSW: headers, cuerpo, parseo, errores, timeout, cancelación y reintentos.        | Vitest + MSW                    |
+| Adaptadores | Hooks y composables montados en componentes reales: desmontaje, cambio de args, `enabled`, StrictMode.           | Testing Library, Vue Test Utils |
+| Apps        | La app completa con el cliente real y la API simulada, desde lo que ve el usuario.                               | Testing Library + MSW           |
+
+Hoy son 172 tests: 53 del núcleo, 23 de React, 27 de Vue, 14 del mock, 25 de Cuentas y 30 de Movimientos. Las librerías tienen umbrales de cobertura en `vitest.config.ts` (líneas 90, funciones 90, ramas 85, sentencias 90) y `pnpm test:coverage` falla si bajan. MSW corre con `onUnhandledFrame: 'error'`, así ninguna petición sin handler pasa desapercibida.
+
+### Análisis estático
+
+- **TypeScript estricto** en todo el monorepo (`tsconfig.base.json`).
+- **ESLint** con `typescript-eslint`, `eslint-plugin-sonarjs` (las mismas reglas que aplica SonarQube, pero en local), `eslint-plugin-react-hooks` y `eslint-plugin-vue`. Prettier se encarga del formato y `eslint-config-prettier` evita conflictos.
+- **SonarQube**: `sonar-project.properties` define fuentes, tests, exclusiones (`dist`, `coverage`, `mockServiceWorker.js`) y los reportes `lcov` de cada proyecto. Los tests no cuentan para duplicación.
+- **Cadena de suministro**: `minimumReleaseAge: 1440` en `pnpm-workspace.yaml` impide instalar versiones publicadas hace menos de un día.
+
+### Convención de commits
+
+Los commits siguen [Conventional Commits](https://www.conventionalcommits.org/) y commitlint los valida en el hook `commit-msg`:
+
+```text
+tipo(scope): descripción en inglés, en imperativo
+feat(http-client): add jitter to retry backoff
+```
+
+| Elemento | Valores permitidos                                                                                                                     |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Tipos    | Los de `@commitlint/config-conventional`: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `ci`, `build`, `perf`, `style`, `revert` |
+| Scopes   | `http-client`, `react`, `vue`, `mocks`, `ui`, `accounts`, `movements`, `ci`, `repo`, `docs`, `release`, `deps`                         |
+
+El hook `pre-commit` ejecuta lint-staged: ESLint y Prettier solo sobre los archivos del commit.
+
+## CI/CD
+
+### `ci.yml`: cada pull request y cada push a `main`
+
+| Job       | Depende de | Pasos                                                                                                                                 | Artefacto                      |
+| --------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| `quality` | —          | `pnpm install --frozen-lockfile`, formato, lint, build de librerías, typecheck, tests con cobertura y análisis de SonarQube opcional. | `coverage` (lcov, 7 días)      |
+| `package` | `quality`  | Build, `pnpm pack:packages` y smoke test de los `.tgz`.                                                                               | `packages` (`*.tgz`)           |
+| `apps`    | `quality`  | Build de librerías y de las dos apps.                                                                                                 | `apps` (`apps/*/dist`, 7 días) |
+
+El smoke test (`scripts/smoke-test-packages.sh`) instala los tarballs con npm en un proyecto vacío, fuera del monorepo, y comprueba que se importan en ESM y en CJS. Es la prueba de que el paquete funciona como dependencia independiente, sin los atajos del workspace.
+
+### `release.yml`: cada push a `main`
+
+Usa `changesets/action`. Si hay changesets pendientes, abre o actualiza el PR `chore(release): version packages`, que sube las versiones y escribe los `CHANGELOG.md`. Al mergear ese PR, publica en npm con provenance.
+
+### Secretos y variables que activan pasos opcionales
+
+| Nombre           | Tipo     | Efecto                                                                                                          |
+| ---------------- | -------- | --------------------------------------------------------------------------------------------------------------- |
+| `SONAR_TOKEN`    | Secreto  | Activa el análisis de SonarQube en `quality`. Sin él, el paso se omite.                                         |
+| `SONAR_HOST_URL` | Variable | URL del servidor SonarQube propio.                                                                              |
+| `NPM_TOKEN`      | Secreto  | Activa la publicación. Sin él, el flujo igual abre el PR de versiones y genera los changelogs, pero no publica. |
+
+## Estrategia de evolución y versionamiento
+
+### Versiones
+
+Cada paquete publicable (`http-client`, `http-client-react`, `http-client-vue`) sigue [SemVer](https://semver.org/) y tiene versión independiente, gestionada con [Changesets](https://github.com/changesets/changesets). Un cambio en el adaptador de Vue no obliga a publicar el de React. Los paquetes privados (`mock-api`, `ui-tokens` y las apps) no se versionan.
+
+No hay `CHANGELOG.md` escritos a mano: Changesets los genera en el primer PR de versiones a partir de los archivos de `.changeset/`.
+
+### Qué cuenta como patch, minor o major
+
+| Tipo  | Ejemplos concretos en esta librería                                                                                                                                                                                                                                                                                                         |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| patch | Corregir un bug sin cambiar la API: un header que no se combinaba bien, un estado que quedaba en `loading`. Mejorar mensajes o tipos sin restringirlos.                                                                                                                                                                                     |
+| minor | Agregar algo opcional: una opción nueva en `HttpClientConfig` o `RequestOptions`, un export nuevo, un `kind` de error nuevo detrás de una opción, un adaptador nuevo.                                                                                                                                                                       |
+| major | Renombrar o quitar un export; cambiar un valor por defecto (por ejemplo, `DEFAULT_TIMEOUT_MS` o reintentar POST); volver obligatoria una opción; cambiar la forma de `HttpError` o de `RequestState`; agregar un `kind` nuevo que rompa los `switch` exhaustivos de los consumidores; subir el piso de un peer (React 20, Vue 4) o de Node. |
+
+Ante la duda entre minor y major, la pregunta es: ¿el código de un consumidor que hoy compila y funciona puede dejar de hacerlo? Si la respuesta es sí, es major.
+
+### La salvedad de `0.x`
+
+Hoy los paquetes están en `0.1.0`. En `0.x`, un rango `^0.1.0` solo acepta `0.1.*`: cada minor (`0.2.0`) queda fuera del rango, como si fuera un major. Eso afecta en particular a los adaptadores, cuyo peer del núcleo (`workspace:^`) se publica como `^0.1.0`. Mientras el núcleo esté en `0.x`, cada minor suyo obliga a publicar también los adaptadores con el rango nuevo.
+
+El plan es publicar `1.0.0` cuando la API pública se considere estable, después de que al menos un equipo externo la adopte. Desde ahí, los minors son compatibles de verdad.
+
+### Contrato público
+
+- Solo cuenta lo que exporta `src/index.ts` de cada paquete. Los archivos internos pueden cambiar sin aviso, y `exports` en `package.json` impide importarlos directo.
+- Los rangos de peer dependencies son parte del contrato: el núcleo como `^` en los adaptadores, `react ^19.0.0` y `vue >=3.3`.
+- `engines.node >= 20.19` también: subirlo es major.
+
+### Deprecación
+
+1. Marcar el elemento con `@deprecated` en JSDoc, indicando el reemplazo. Los editores lo muestran tachado.
+2. Mantenerlo funcionando al menos durante un minor completo, con su changeset explicando la migración.
+3. Quitarlo en el siguiente major.
+
+Ejemplo:
+
+```ts
+export interface HttpClientConfig {
+  /** @deprecated Use `timeoutMs` instead. It will be removed in 2.0.0. */
+  timeout?: number;
+  timeoutMs?: number;
+  // ...
+}
+```
+
+### Hoja de ruta
+
+Candidatos de evolución, ordenados por impacto en los consumidores:
+
+| Capacidad                        | Cómo entra                                                                                                                                                  | Tipo de cambio             |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| Jitter en el backoff             | Opción `retry.jitter`; desincroniza los reintentos de muchos clientes.                                                                                      | minor                      |
+| Interceptor de refresco de token | Interceptor de response que ante un 401 renueva el token y repite la petición una vez.                                                                      | minor                      |
+| Adaptador de Angular             | Paquete nuevo `@fe-platform/http-client-angular` sobre `createRequestStore` y signals (ver boceto arriba).                                                  | minor (paquete nuevo)      |
+| Caché y deduplicación            | Una capa opcional encima del store, o integrar TanStack Query usando el cliente como `queryFn`; el transporte y los errores siguen siendo de esta librería. | minor                      |
+| Servicios tipados desde OpenAPI  | Generar los servicios y tipos de dominio desde el contrato del backend en vez de declararlos a mano.                                                        | herramienta aparte         |
+| Microfrontends                   | Compartir el núcleo como singleton (por ejemplo, `shared` en Module Federation) para que todos usen la misma instancia y la misma versión.                  | sin cambios en la librería |
+
+## Cómo contribuir
+
+1. Cree una rama desde `main`: `feat/...`, `fix/...`, `docs/...`.
+2. Haga el cambio con sus tests y su documentación en el mismo commit, usando Conventional Commits.
+3. Si el cambio afecta a un paquete publicable, registre un changeset:
+
+   ```bash
+   pnpm changeset
+   ```
+
+   Elija los paquetes afectados, el tipo (patch, minor o major) y escriba una descripción pensada para quien lee el changelog. Commitee el archivo generado en `.changeset/`.
+
+4. Antes de abrir el PR, verifique en local lo mismo que verifica CI:
+
+   ```bash
+   pnpm format:check && pnpm lint && pnpm build && pnpm typecheck && pnpm test
+   ```
+
+5. Abra el PR contra `main`. Al mergearlo, el workflow de release se encarga del versionado.
