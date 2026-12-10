@@ -57,8 +57,23 @@ describe('validateMovementDraft', () => {
 
   it('rejects an empty amount and a description over 80 characters', () => {
     expect(validateMovementDraft({ ...valid, amount: '', description: 'x'.repeat(81) })).toEqual({
-      amount: 'El monto debe ser mayor a cero.',
+      amount: 'Ingresa un monto.',
       description: 'Máximo 80 caracteres.',
     });
+  });
+
+  it.each([
+    ['12,50', 'Usa punto para los decimales, por ejemplo 12.50.'],
+    ['abc', 'Ingresa un monto válido, por ejemplo 150.00.'],
+    ['1e3', 'Ingresa un monto válido, por ejemplo 150.00.'],
+    ['-5', 'Ingresa un monto válido, por ejemplo 150.00.'],
+    ['1.239', 'Usa como máximo dos decimales.'],
+    ['0.00', 'El monto debe ser mayor a cero.'],
+  ])('explains why the amount %s is invalid', (amount, message) => {
+    expect(validateMovementDraft({ ...valid, amount })).toEqual({ amount: message });
+  });
+
+  it.each(['150', '150.5', '150.50', ' 25.00 '])('accepts the amount %s', (amount) => {
+    expect(validateMovementDraft({ ...valid, amount })).toEqual({});
   });
 });
