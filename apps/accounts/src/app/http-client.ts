@@ -1,8 +1,11 @@
 import { createHttpClient, type HttpClient } from '@fe-platform/http-client';
 import { reportHttpError } from './error-reporter';
 
-/** Prefijo de la API; en desarrollo lo atiende el Service Worker de MSW. */
-export const API_BASE_URL = '/api';
+/**
+ * Prefijo de la API; en desarrollo lo atiende el Service Worker de MSW.
+ * Se cambia con `VITE_API_BASE_URL` para apuntar a otra API sin tocar código.
+ */
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api';
 
 /**
  * Crea el único cliente HTTP de la app. Acá vive toda la configuración
