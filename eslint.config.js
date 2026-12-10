@@ -50,6 +50,11 @@ export default tseslint.config(
       parserOptions: { parser: tseslint.parser, extraFileExtensions: ['.vue'] },
     },
   },
+  // En los tests es normal definir componentes anfitriones pequeños junto al caso.
+  {
+    files: ['**/test/**/*.{ts,tsx}'],
+    rules: { 'vue/one-component-per-file': 'off' },
+  },
   // Prettier va al final para apagar las reglas de formato que chocarían con él.
   prettier,
 );
