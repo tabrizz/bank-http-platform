@@ -1,6 +1,6 @@
 {
   "name": "@fe-platform/http-client-react",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "React hooks for @fe-platform/http-client: queries, mutations and client context.",
   "license": "MIT",
   "type": "module",

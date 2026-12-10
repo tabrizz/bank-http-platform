@@ -1,6 +1,6 @@
 {
   "name": "@fe-platform/http-client",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Framework-agnostic HTTP client with typed responses, centralized error handling and loading-state stores.",
   "license": "MIT",
   "type": "module",
