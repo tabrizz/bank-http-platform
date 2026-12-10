@@ -1,0 +1,49 @@
+{
+  "name": "@fe-platform/http-client-vue",
+  "version": "0.1.0",
+  "description": "Vue 3 composables for @fe-platform/http-client: queries, mutations and client injection.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20.19"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "vue-tsc --noEmit"
+  },
+  "peerDependencies": {
+    "@fe-platform/http-client": "workspace:^",
+    "vue": ">=3.3"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/core": "^0.18.5",
+    "@fe-platform/http-client": "workspace:^",
+    "@types/node": "^24.19.4",
+    "@vitest/coverage-v8": "^5.1.2",
+    "@vue/test-utils": "^2.6.0",
+    "jsdom": "^31.0.1",
+    "msw": "^3.0.10",
+    "publint": "^0.3.25",
+    "tsdown": "^0.23.9",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2",
+    "vue": "^3.5.47",
+    "vue-tsc": "^3.4.1"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.cts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./package.json": "./package.json"
+  }
+}
