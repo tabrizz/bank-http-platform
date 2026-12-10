@@ -117,7 +117,7 @@ En las apps, el componente llama a `useQuery(service.getAccount, [id])`. El hook
 
 ### Por qué un núcleo agnóstico y adaptadores finos
 
-Toda la lógica que vale la pena probar vive una sola vez en TypeScript puro: la clasificación de errores, los reintentos, la cancelación y la regla de "gana la última petición". El `RequestStore` expone el contrato `subscribe` / `getState`, que es exactamente lo que pide `useSyncExternalStore` en React y lo que un `shallowRef` necesita en Vue. Cada adaptador ocupa unas 150 líneas y solo traduce ese contrato a la reactividad de su framework. Por eso los dos se comportan igual: la regla está en un solo lugar.
+Toda la lógica que vale la pena probar vive una sola vez en TypeScript puro: la clasificación de errores, los reintentos, la cancelación y la regla de "gana la última petición". El `RequestStore` expone el contrato `subscribe` / `getState`, que es exactamente lo que pide `useSyncExternalStore` en React y lo que un `shallowRef` necesita en Vue. Cada adaptador ocupa unas 250 líneas contando los comentarios (bastante menos de código real) y solo traduce ese contrato a la reactividad de su framework. Por eso los dos se comportan igual: la regla está en un solo lugar.
 
 ### Cómo se suma un framework nuevo
 
@@ -231,7 +231,7 @@ Cada entrada sigue el formato Contexto / Decisión / Consecuencias.
 | Adaptadores | Hooks y composables montados en componentes reales: desmontaje, cambio de args, `enabled`, StrictMode.           | Testing Library, Vue Test Utils |
 | Apps        | La app completa con el cliente real y la API simulada, desde lo que ve el usuario.                               | Testing Library + MSW           |
 
-Hoy son 172 tests: 53 del núcleo, 23 de React, 27 de Vue, 14 del mock, 25 de Cuentas y 30 de Movimientos. Las librerías tienen umbrales de cobertura en `vitest.config.ts` (líneas 90, funciones 90, ramas 85, sentencias 90) y `pnpm test:coverage` falla si bajan. MSW corre con `onUnhandledFrame: 'error'`, así ninguna petición sin handler pasa desapercibida.
+Hoy son 176 tests: 56 del núcleo, 24 de React, 27 de Vue, 14 del mock, 25 de Cuentas y 30 de Movimientos. Las librerías tienen umbrales de cobertura en `vitest.config.ts` (líneas 90, funciones 90, ramas 85, sentencias 90) y `pnpm test:coverage` falla si bajan. MSW corre con `onUnhandledFrame: 'error'`, así ninguna petición sin handler pasa desapercibida.
 
 ### Análisis estático
 

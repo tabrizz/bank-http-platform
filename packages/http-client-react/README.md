@@ -8,6 +8,12 @@ Hooks de React para [`@fe-platform/http-client`](../http-client/README.md). Cone
 pnpm add @fe-platform/http-client @fe-platform/http-client-react
 ```
 
+> **Hoy no hay paquetes publicados en un registro.** El distribuible es el `.tgz` que genera el job `package` del CI (artifact `packages`) o `pnpm pack:packages` en local. Mientras no exista un registro (npm o uno privado de la organización), se instala desde el archivo:
+>
+> ```bash
+> pnpm add ./fe-platform-http-client-0.1.0.tgz ./fe-platform-http-client-react-0.1.0.tgz
+> ```
+
 | Peer dependency            | Rango     | Motivo                                                                                                 |
 | -------------------------- | --------- | ------------------------------------------------------------------------------------------------------ |
 | `@fe-platform/http-client` | `^0.1.0`  | La app instala una sola copia del núcleo, así `HttpError` y el store son los mismos en todo el bundle. |

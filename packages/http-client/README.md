@@ -23,6 +23,12 @@ React y Vue lo usan a través de sus adaptadores: [`@fe-platform/http-client-rea
 pnpm add @fe-platform/http-client
 ```
 
+> **Hoy no hay paquetes publicados en un registro.** El distribuible es el `.tgz` que genera el job `package` del CI (artifact `packages`) o `pnpm pack:packages` en local. Mientras no exista un registro (npm o uno privado de la organización), se instala desde el archivo:
+>
+> ```bash
+> pnpm add ./fe-platform-http-client-0.1.0.tgz
+> ```
+
 El paquete se publica en ESM y CJS e incluye sus tipos. No tiene dependencias de runtime.
 
 ## Uso rápido
