@@ -1,0 +1,25 @@
+{
+  "name": "@fe-platform/error-messages",
+  "version": "0.0.0",
+  "private": true,
+  "description": "User-facing Spanish messages for HttpError and helpers for the API error body contract, shared by the reference consumers.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "@fe-platform/http-client": "workspace:^"
+  },
+  "devDependencies": {
+    "@fe-platform/http-client": "workspace:^",
+    "@vitest/coverage-v8": "^5.1.2",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}
