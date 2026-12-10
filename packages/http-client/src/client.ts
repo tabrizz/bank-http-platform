@@ -48,10 +48,20 @@ export function createHttpClient(config: HttpClientConfig): HttpClient {
    * Punto central de manejo de errores. Notifica a `onError` y relanza.
    * Las cancelaciones se omiten porque son intencionales, no fallas, y
    * solo meterían ruido en la telemetría.
+   *
+   * Si `onError` lanza (por ejemplo, la herramienta de telemetría está caída),
+   * su excepción no reemplaza al `HttpError`: quien llamó sigue recibiendo el
+   * error real de la petición. La falla del reporte se entrega a
+   * `reportError` cuando el entorno lo ofrece (navegadores), para que siga
+   * siendo visible en consola sin romper el flujo.
    */
   function fail(error: HttpError): never {
     if (error.kind !== HTTP_ERROR_KIND.ABORTED) {
-      config.onError?.(error);
+      try {
+        config.onError?.(error);
+      } catch (reporterError) {
+        globalThis.reportError?.(reporterError);
+      }
     }
     throw error;
   }

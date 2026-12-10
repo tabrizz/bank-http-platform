@@ -253,6 +253,18 @@ describe('interceptors', () => {
 });
 
 describe('centralized error handling', () => {
+  it('still rejects with the HttpError when onError itself throws', async () => {
+    server.use(http.get(`${BASE_URL}/accounts`, () => HttpResponse.json({}, { status: 500 })));
+    const onError = vi.fn(() => {
+      throw new Error('telemetry is down');
+    });
+
+    const error = await catchError(client({ onError }).get('/accounts'));
+
+    expect(error).toMatchObject({ kind: 'http', status: 500 });
+    expect(onError).toHaveBeenCalledTimes(1);
+  });
+
   it('rejects a missing path param as a TypeError without calling onError or the network', async () => {
     const onError = vi.fn();
     const handler = vi.fn(() => HttpResponse.json({}));
