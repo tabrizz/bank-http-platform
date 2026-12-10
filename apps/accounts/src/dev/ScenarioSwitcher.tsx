@@ -3,9 +3,9 @@ import { useState, type ChangeEvent } from 'react';
 
 const SCENARIO_OPTIONS: { value: MockScenario; label: string }[] = [
   { value: MOCK_SCENARIO.NORMAL, label: 'Normal' },
-  { value: MOCK_SCENARIO.SLOW, label: 'Lento' },
-  { value: MOCK_SCENARIO.SERVER_ERROR, label: 'Error del servidor' },
-  { value: MOCK_SCENARIO.NETWORK_ERROR, label: 'Error de red' },
+  { value: MOCK_SCENARIO.SLOW, label: 'Respuesta lenta' },
+  { value: MOCK_SCENARIO.SERVER_ERROR, label: 'Servicio no disponible' },
+  { value: MOCK_SCENARIO.NETWORK_ERROR, label: 'Sin conexión' },
 ];
 
 function isMockScenario(value: string): value is MockScenario {
@@ -13,7 +13,7 @@ function isMockScenario(value: string): value is MockScenario {
 }
 
 /**
- * Herramienta de demo: cambia cómo responde la API simulada para ver los
+ * Modo demostración: cambia cómo responde la API simulada para ver los
  * estados de carga y error sin desconectar la red. Solo se monta cuando los
  * mocks están activos; en un build contra una API real no aparece.
  */
@@ -29,12 +29,12 @@ export function ScenarioSwitcher() {
 
   return (
     <aside
-      aria-label="Herramienta de demo"
+      aria-label="Modo demostración"
       className="border-b border-warning-700/30 bg-warning-50 text-warning-700"
     >
       <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-sm">
-        <span className="font-semibold">Herramienta de demo</span>
-        <label htmlFor="mock-scenario">Escenario del mock</label>
+        <span className="font-semibold">Modo demostración</span>
+        <label htmlFor="mock-scenario">Simular respuesta</label>
         <select
           id="mock-scenario"
           value={scenario}
@@ -47,7 +47,7 @@ export function ScenarioSwitcher() {
             </option>
           ))}
         </select>
-        <span className="text-xs">El cambio aplica a la siguiente petición.</span>
+        <span className="text-xs">Se aplica a la próxima consulta.</span>
       </div>
     </aside>
   );

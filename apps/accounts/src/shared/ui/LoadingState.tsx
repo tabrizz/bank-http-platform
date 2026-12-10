@@ -1,5 +1,5 @@
 export interface LoadingStateProps {
-  /** Texto que anuncian los lectores de pantalla, por ejemplo "Cargando cuentas". */
+  /** Texto que anuncian los lectores de pantalla, por ejemplo "Cargando cuentas…". */
   label: string;
   /** Cantidad de filas del esqueleto; conviene que se parezca al contenido real. */
   rows?: number;

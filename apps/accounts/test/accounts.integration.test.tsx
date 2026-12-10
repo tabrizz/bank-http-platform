@@ -25,13 +25,13 @@ describe('accounts list', () => {
   it('announces the loading state and then renders the seeded accounts', async () => {
     renderApp();
 
-    const loading = screen.getByRole('status', { name: 'Cargando cuentas' });
+    const loading = screen.getByRole('status', { name: 'Cargando cuentas…' });
     expect(loading.getAttribute('aria-busy')).toBe('true');
 
     const list = await screen.findByRole('list', { name: 'Mis cuentas' });
     const items = within(list).getAllByRole('listitem');
     expect(items).toHaveLength(3);
-    expect(screen.queryByRole('status', { name: 'Cargando cuentas' })).toBeNull();
+    expect(screen.queryByRole('status', { name: 'Cargando cuentas…' })).toBeNull();
 
     const first = within(list).getByRole('button', { name: /Cuenta sueldo/ });
     expect(first.textContent).toContain('•••• 1001');
@@ -49,7 +49,7 @@ describe('accounts list', () => {
     const { user } = renderApp();
     await screen.findByRole('list', { name: 'Mis cuentas' });
 
-    await user.selectOptions(screen.getByLabelText('Escenario del mock'), 'server-error');
+    await user.selectOptions(screen.getByLabelText('Simular respuesta'), 'server-error');
     // Cambiar de escenario no recarga nada por sí solo; el usuario reintenta.
     await user.click(screen.getByRole('button', { name: 'Recargar' }));
 
@@ -62,7 +62,7 @@ describe('accounts list', () => {
       expect.objectContaining({ kind: 'http', status: 500, url: `${TEST_BASE_URL}/accounts` }),
     );
 
-    await user.selectOptions(screen.getByLabelText('Escenario del mock'), 'normal');
+    await user.selectOptions(screen.getByLabelText('Simular respuesta'), 'normal');
     await user.click(within(alert).getByRole('button', { name: 'Reintentar' }));
 
     expect(await screen.findByRole('list', { name: 'Mis cuentas' })).toBeTruthy();
@@ -74,7 +74,9 @@ describe('accounts list', () => {
     renderApp();
 
     const alert = await screen.findByRole('alert', {}, RETRY_TIMEOUT);
-    expect(alert.textContent).toContain('No pudimos conectarnos. Revisa tu conexión.');
+    expect(alert.textContent).toContain(
+      'No pudimos conectarnos. Revisa tu conexión e intenta nuevamente.',
+    );
   });
 
   it('shows the empty state when the customer has no accounts', async () => {
@@ -107,7 +109,7 @@ describe('account detail', () => {
     await user.click(within(list).getByRole('button', { name: /Cuenta sueldo/ }));
 
     const dialog = await screen.findByRole('dialog', { name: 'Cuenta sueldo' });
-    expect(within(dialog).getByRole('status', { name: 'Cargando detalle' })).toBeTruthy();
+    expect(within(dialog).getByRole('status', { name: 'Cargando detalle…' })).toBeTruthy();
     releaseResponse?.();
     expect(await within(dialog).findByText('191-0000001-0-01')).toBeTruthy();
     expect(within(dialog).getByText('Cliente Demo')).toBeTruthy();
@@ -149,7 +151,7 @@ describe('account detail', () => {
     const alert = await within(dialog).findByRole('alert');
     expect(alert.textContent).toContain('La cuenta no existe.');
     // La lista sigue visible detrás del diálogo: el error es local al detalle.
-    expect(screen.queryByRole('status', { name: 'Cargando cuentas' })).toBeNull();
+    expect(screen.queryByRole('status', { name: 'Cargando cuentas…' })).toBeNull();
   });
 
   it('retries the detail request from inside the dialog', async () => {

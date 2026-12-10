@@ -38,7 +38,7 @@ export function AccountDetailContainer({ accountId, title, onClose }: AccountDet
   // mientras recarga, y acá eso mostraría por un instante la cuenta previa.
   function renderContent() {
     if (detail.isLoading || detail.isIdle)
-      return <LoadingState label="Cargando detalle" rows={2} />;
+      return <LoadingState label="Cargando detalle…" rows={2} />;
     if (detail.isError || !detail.data) {
       return <ErrorState error={detail.error} onRetry={() => void detail.refetch()} />;
     }

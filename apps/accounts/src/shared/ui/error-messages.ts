@@ -1,15 +1,15 @@
 import { HTTP_ERROR_KIND, type HttpError } from '@fe-platform/http-client';
 
 const MESSAGES = {
-  network: 'No pudimos conectarnos. Revisa tu conexión.',
-  timeout: 'El servicio tardó demasiado en responder. Intenta de nuevo.',
+  network: 'No pudimos conectarnos. Revisa tu conexión e intenta nuevamente.',
+  timeout: 'El servicio está tardando más de lo normal. Intenta nuevamente.',
   notFound: 'No encontramos lo que buscabas.',
-  clientError: 'No pudimos procesar la solicitud.',
+  clientError: 'No pudimos completar la operación.',
   serverError:
     'El servicio no está disponible en este momento. Intenta nuevamente en unos minutos.',
-  parse: 'Recibimos una respuesta que no pudimos leer.',
-  aborted: 'La solicitud fue cancelada.',
-  unknown: 'Ocurrió un error inesperado.',
+  parse: 'No pudimos leer la respuesta del servicio. Intenta nuevamente.',
+  aborted: 'La operación se canceló.',
+  unknown: 'Ocurrió un error inesperado. Intenta nuevamente.',
 } as const;
 
 /**

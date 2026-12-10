@@ -5,13 +5,15 @@ import { getErrorMessage } from '../src/shared/ui/error-messages';
 describe('getErrorMessage', () => {
   it('explains a network failure', () => {
     const error = new HttpError({ kind: HTTP_ERROR_KIND.NETWORK, message: 'Failed to fetch' });
-    expect(getErrorMessage(error)).toBe('No pudimos conectarnos. Revisa tu conexión.');
+    expect(getErrorMessage(error)).toBe(
+      'No pudimos conectarnos. Revisa tu conexión e intenta nuevamente.',
+    );
   });
 
   it('explains a timeout', () => {
     const error = new HttpError({ kind: HTTP_ERROR_KIND.TIMEOUT, message: 'timeout' });
     expect(getErrorMessage(error)).toBe(
-      'El servicio tardó demasiado en responder. Intenta de nuevo.',
+      'El servicio está tardando más de lo normal. Intenta nuevamente.',
     );
   });
 
@@ -37,7 +39,7 @@ describe('getErrorMessage', () => {
       body: 'oops',
       message: 'x',
     });
-    expect(getErrorMessage(error)).toBe('No pudimos procesar la solicitud.');
+    expect(getErrorMessage(error)).toBe('No pudimos completar la operación.');
   });
 
   it('never shows server internals for a 5xx response', () => {
@@ -54,15 +56,17 @@ describe('getErrorMessage', () => {
 
   it('explains an unreadable response', () => {
     const error = new HttpError({ kind: HTTP_ERROR_KIND.PARSE, message: 'bad json' });
-    expect(getErrorMessage(error)).toBe('Recibimos una respuesta que no pudimos leer.');
+    expect(getErrorMessage(error)).toBe(
+      'No pudimos leer la respuesta del servicio. Intenta nuevamente.',
+    );
   });
 
   it('explains a cancelled request', () => {
     const error = new HttpError({ kind: HTTP_ERROR_KIND.ABORTED, message: 'aborted' });
-    expect(getErrorMessage(error)).toBe('La solicitud fue cancelada.');
+    expect(getErrorMessage(error)).toBe('La operación se canceló.');
   });
 
   it('uses a generic message when there is no error object', () => {
-    expect(getErrorMessage(undefined)).toBe('Ocurrió un error inesperado.');
+    expect(getErrorMessage(undefined)).toBe('Ocurrió un error inesperado. Intenta nuevamente.');
   });
 });

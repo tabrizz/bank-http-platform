@@ -55,7 +55,7 @@ export function AccountsContainer() {
     if (accounts.isError) {
       return <ErrorState error={accounts.error} onRetry={() => void accounts.refetch()} />;
     }
-    if (!accounts.data) return <LoadingState label="Cargando cuentas" />;
+    if (!accounts.data) return <LoadingState label="Cargando cuentas…" />;
     if (accounts.data.length === 0) {
       return <EmptyState>Aún no tienes cuentas registradas.</EmptyState>;
     }
