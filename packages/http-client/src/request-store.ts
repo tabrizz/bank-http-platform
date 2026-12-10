@@ -56,6 +56,8 @@ export interface RequestStore<TData, TArgs extends unknown[] = []> {
  *   condición de carrera clásica de una búsqueda que responde desordenada.
  * - **Se conserva el dato previo mientras recarga.** La UI puede mostrar
  *   la lista anterior con un indicador, en vez de vaciar la pantalla.
+ *   Excepción: si el último resultado fue un error, el dato anterior ya no
+ *   se considera vigente y la nueva carga arranca sin él (ver `execute`).
  * - **Cancelar no es un error.** Una petición abortada no pasa a `error`.
  */
 export function createRequestStore<TData, TArgs extends unknown[] = []>(
@@ -100,7 +102,12 @@ export function createRequestStore<TData, TArgs extends unknown[] = []>(
     cancelInFlight();
     const current = new AbortController();
     controller = current;
-    setState({ status: REQUEST_STATUS.LOADING, data: state.data, error: undefined });
+    // Después de un error, el dato previo quedó desactualizado: la UI ya le
+    // mostró a la persona que la consulta falló. Si se arrastrara a `loading`,
+    // un "Reintentar" haría reaparecer por un instante una lista vieja antes del
+    // nuevo resultado. Por eso solo se conserva si lo último fue un éxito.
+    const previousData = state.status === REQUEST_STATUS.ERROR ? undefined : state.data;
+    setState({ status: REQUEST_STATUS.LOADING, data: previousData, error: undefined });
 
     try {
       const data = await executor(current.signal, ...args);

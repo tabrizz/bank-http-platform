@@ -333,7 +333,7 @@ unsubscribe();
 Reglas del store:
 
 - **Gana la última petición.** Un `execute` nuevo aborta el anterior y descarta su resultado, aunque el executor ignore la señal.
-- **El dato previo se conserva mientras recarga.** En `loading`, `data` sigue teniendo el último valor.
+- **El dato previo se conserva mientras recarga.** En `loading`, `data` sigue teniendo el último valor, salvo que el último resultado haya sido un error: en ese caso la nueva carga arranca con `data: undefined`, para que un "Reintentar" no haga reaparecer datos desactualizados.
 - **Cancelar no es un error.** Una petición abortada nunca deja el store en `error`.
 - Si el executor lanza algo que no es `HttpError`, se convierte con `toHttpError` (un `Error` común queda como `network`).
 

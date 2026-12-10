@@ -89,6 +89,27 @@ describe('createRequestStore', () => {
     expect(result).toMatchObject({ status: 'error', data: ['ACC-1'] });
   });
 
+  it('does not carry the data that preceded an error into the next load', async () => {
+    const retryResponse = deferred<string[]>();
+    let call = 0;
+    const store = createRequestStore(() => {
+      call += 1;
+      if (call === 1) return Promise.resolve(['ACC-1']);
+      if (call === 2) return Promise.reject(new TypeError('offline'));
+      return retryResponse.promise;
+    });
+    await store.execute();
+    await store.execute();
+    expect(store.getState()).toMatchObject({ status: 'error', data: ['ACC-1'] });
+
+    const retry = store.execute();
+
+    expect(store.getState()).toEqual({ status: 'loading', data: undefined, error: undefined });
+    retryResponse.resolve(['ACC-2']);
+    await retry;
+    expect(store.getState()).toMatchObject({ status: 'success', data: ['ACC-2'] });
+  });
+
   it('latest request wins even if the executor ignores the abort signal', async () => {
     // El executor no escucha la señal (como una librería de terceros que no
     // acepta AbortSignal), así que la primera respuesta llega igual. El store
