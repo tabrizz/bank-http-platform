@@ -51,8 +51,8 @@ export function buildUrl(
 /**
  * Quita barras al inicio o al final recorriendo el string. Se evita la
  * regex `/\/+$/` porque tiene backtracking super-lineal: con una entrada
- * maliciosa llena de barras se vuelve lenta (riesgo de ReDoS, que SonarQube
- * marca como vulnerabilidad).
+ * maliciosa llena de barras se vuelve lenta (riesgo de ReDoS, que la regla
+ * `sonarjs/slow-regex` del lint marca como vulnerabilidad).
  */
 function trimSlashes(value: string, side: 'start' | 'end'): string {
   let start = 0;

@@ -14,7 +14,8 @@ export default defineConfig({
       include: ['src/**/*.{ts,vue}'],
       // main.ts solo arranca el Service Worker y monta la app; se valida con el build.
       exclude: ['src/main.ts'],
-      // lcov lo consume SonarQube; text es para leerlo en la terminal.
+      // lcov es el formato estándar que leen las herramientas de cobertura (y el
+      // artefacto `coverage` del CI); text es para leerlo en la terminal.
       reporter: ['text', 'lcov'],
     },
   },

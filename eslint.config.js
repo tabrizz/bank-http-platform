@@ -8,8 +8,8 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 // Configuración base compartida por todo el monorepo.
-// Las reglas de SonarJS replican en local lo que SonarQube revisa en el pipeline,
-// así los problemas aparecen antes de abrir el pull request.
+// eslint-plugin-sonarjs suma reglas de calidad que ESLint no trae por defecto:
+// complejidad cognitiva, código duplicado, regex vulnerables a ReDoS, etc.
 export default tseslint.config(
   {
     ignores: [

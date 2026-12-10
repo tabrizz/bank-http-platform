@@ -7,7 +7,8 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
-      // lcov lo consume SonarQube; text es para leerlo en la terminal.
+      // lcov es el formato estándar que leen las herramientas de cobertura (y el
+      // artefacto `coverage` del CI); text es para leerlo en la terminal.
       reporter: ['text', 'lcov'],
       thresholds: { lines: 90, functions: 90, branches: 85, statements: 90 },
     },

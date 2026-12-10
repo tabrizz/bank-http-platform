@@ -20,13 +20,8 @@ jobs:
   quality:
     name: Lint, types and tests
     runs-on: ubuntu-latest
-    env:
-      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          # SonarQube necesita el historial para calcular el código nuevo.
-          fetch-depth: 0
 
       - uses: pnpm/action-setup@v6
 
@@ -41,7 +36,7 @@ jobs:
       - name: Check formatting
         run: pnpm format:check
 
-      - name: Lint (ESLint + SonarJS rules)
+      - name: Lint
         run: pnpm lint
 
       # Las librerías se construyen antes de typecheck y tests porque los
@@ -64,14 +59,6 @@ jobs:
             packages/*/coverage/lcov.info
             apps/*/coverage/lcov.info
           retention-days: 7
-
-      # El análisis solo corre si el repositorio tiene configurado el token.
-      # Así un fork o un clon sin SonarQube no rompe el pipeline.
-      - name: SonarQube analysis
-        if: ${{ env.SONAR_TOKEN != '' }}
-        uses: SonarSource/sonarqube-scan-action@v8
-        env:
-          SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
 
   package:
     name: Build distributable packages
