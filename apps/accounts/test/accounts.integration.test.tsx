@@ -21,6 +21,15 @@ afterEach(() => {
 });
 afterAll(() => server.close());
 
+describe('header', () => {
+  it('links to the movements app, which runs as a separate application', () => {
+    renderApp();
+
+    const link = screen.getByRole('link', { name: 'Ver movimientos' });
+    expect(link.getAttribute('href')).toBe('http://localhost:5174');
+  });
+});
+
 describe('accounts list', () => {
   it('shows the skeleton instead of the previous list when retrying after an error', async () => {
     const { user } = renderApp();

@@ -16,7 +16,7 @@ Stack: React 19, Vite 8, Radix UI (diálogo), Tailwind CSS v4 con los tokens de 
 
 ## Ejecutar
 
-Desde la raíz del monorepo, después de `pnpm install` y `pnpm build`:
+Desde la raíz del monorepo, `pnpm dev` compila las librerías y levanta esta app junto con la de Movimientos. Para trabajar solo en esta (después de `pnpm install` y `pnpm build`):
 
 ```bash
 pnpm --filter @fe-platform/accounts-app dev       # http://localhost:5173
@@ -26,7 +26,7 @@ pnpm --filter @fe-platform/accounts-app build     # genera dist/
 
 Con los mocks activos aparece la barra "Modo demostración". Su selector "Simular respuesta" cambia cómo responde la API simulada (Normal, Respuesta lenta, Servicio no disponible, Sin conexión); el cambio aplica a la próxima consulta, por ejemplo al pulsar "Recargar" o al abrir un detalle.
 
-No hace falta ningún `.env`: las variables son opcionales y sus valores por defecto están en `.env.example`. Los mocks se desactivan con `VITE_USE_MOCKS=false` y la URL base del cliente y de los mocks se configura con `VITE_API_BASE_URL` (por defecto `/api`).
+No hace falta ningún `.env`: las variables son opcionales y sus valores por defecto están en `.env.example`. Los mocks se desactivan con `VITE_USE_MOCKS=false` y la URL base del cliente y de los mocks se configura con `VITE_API_BASE_URL` (por defecto `/api`). El link "Ver movimientos" del encabezado apunta a `VITE_MOVEMENTS_APP_URL` (por defecto `http://localhost:5174`).
 
 ## Estructura
 
