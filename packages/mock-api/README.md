@@ -29,7 +29,7 @@ Fuerzan un comportamiento en todos los endpoints para mostrar los estados de car
 | `server-error`  | `MOCK_SCENARIO.SERVER_ERROR`  | Todas las peticiones responden `500`.                                        |
 | `network-error` | `MOCK_SCENARIO.NETWORK_ERROR` | Todas las peticiones fallan a nivel de red.                                  |
 
-Se cambian con `setScenario(...)` y se leen con `getScenario()`. En las apps lo hace la barra "Herramienta de demo".
+Se cambian con `setScenario(...)` y se leen con `getScenario()`. En las apps lo hace la barra "Modo demostración", con el selector "Simular respuesta".
 
 ## Uso en el navegador
 

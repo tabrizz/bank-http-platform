@@ -24,12 +24,14 @@ pnpm --filter @fe-platform/movements-app test
 pnpm --filter @fe-platform/movements-app build    # genera dist/
 ```
 
-Con los mocks activos aparece la barra de herramientas de demostración. Al cambiar el escenario (Normal, Lento, Error del servidor, Error de red) la pantalla se recarga sola.
+Con los mocks activos aparece la barra "Modo demostración". Al cambiar la opción de "Simular respuesta" (Normal, Respuesta lenta, Servicio no disponible, Sin conexión) la pantalla vuelve a cargarse desde cero.
 
-| Variable            | Por defecto | Efecto                                    |
-| ------------------- | ----------- | ----------------------------------------- |
-| `VITE_USE_MOCKS`    | activo      | `false` desactiva MSW y la barra de demo. |
-| `VITE_API_BASE_URL` | `/api`      | URL base del cliente HTTP y de los mocks. |
+No hace falta ningún `.env`: las variables son opcionales y sus valores por defecto están en `.env.example`.
+
+| Variable            | Por defecto | Efecto                                            |
+| ------------------- | ----------- | ------------------------------------------------- |
+| `VITE_USE_MOCKS`    | `true`      | `false` desactiva MSW y la barra de demostración. |
+| `VITE_API_BASE_URL` | `/api`      | URL base del cliente HTTP y de los mocks.         |
 
 ## Estructura
 
@@ -48,7 +50,7 @@ src/
   shared/
     http/api-error.ts      lee { code, message, fields } del cuerpo de un HttpError
     ui/                    BaseDialog (Reka UI), estados de carga, error y vacío, textos de error
-  dev/ScenarioSwitcher.vue selector de escenarios del mock
+  dev/ScenarioSwitcher.vue barra "Modo demostración" (solo con mocks)
 ```
 
 La validación del cliente da respuesta inmediata, pero el servidor sigue mandando: el saldo insuficiente solo lo detecta el backend y llega como `422` con su mensaje por campo.

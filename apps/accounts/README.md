@@ -24,9 +24,9 @@ pnpm --filter @fe-platform/accounts-app test
 pnpm --filter @fe-platform/accounts-app build     # genera dist/
 ```
 
-Con los mocks activos aparece la barra "Herramienta de demo". Su selector cambia el escenario de la API simulada (Normal, Lento, Error del servidor, Error de red); el cambio aplica a la siguiente petición, por ejemplo al pulsar "Recargar".
+Con los mocks activos aparece la barra "Modo demostración". Su selector "Simular respuesta" cambia cómo responde la API simulada (Normal, Respuesta lenta, Servicio no disponible, Sin conexión); el cambio aplica a la próxima consulta, por ejemplo al pulsar "Recargar" o al abrir un detalle.
 
-Los mocks se desactivan con `VITE_USE_MOCKS=false`. La URL base del cliente y de los mocks se configura con `VITE_API_BASE_URL` (por defecto `/api`).
+No hace falta ningún `.env`: las variables son opcionales y sus valores por defecto están en `.env.example`. Los mocks se desactivan con `VITE_USE_MOCKS=false` y la URL base del cliente y de los mocks se configura con `VITE_API_BASE_URL` (por defecto `/api`).
 
 ## Estructura
 
@@ -44,7 +44,7 @@ src/
     components/            presentacionales: solo reciben props (lista, tarjeta, detalle, diálogo Radix)
     index.ts               única entrada pública de la feature
   shared/ui/               LoadingState, ErrorState, EmptyState y los textos de error
-  dev/ScenarioSwitcher.tsx selector de escenarios del mock
+  dev/ScenarioSwitcher.tsx barra "Modo demostración" (solo con mocks)
 ```
 
 Los contenedores son los únicos que conocen el hook y el servicio; los componentes de `components/` se pueden probar o reutilizar sin red. Los tipos de dominio se declaran en la feature y no se importan del mock, como haría un equipo que solo conoce el contrato publicado de la API.

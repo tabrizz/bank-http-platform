@@ -32,24 +32,34 @@ pnpm --filter @fe-platform/accounts-app dev     # Cuentas (React):     http://lo
 pnpm --filter @fe-platform/movements-app dev    # Movimientos (Vue):   http://localhost:5174
 ```
 
-Las apps arrancan con una API simulada (MSW) y muestran una barra "Herramienta de demo" con un selector de escenarios: **Normal**, **Lento** (2,5 s de latencia), **Error del servidor** (500) y **Error de red**. Sirve para ver los estados de carga y error sin desconectar la red. El cambio aplica a la siguiente petición y el escenario vuelve a **Normal** al recargar la página.
+Las apps arrancan con una API simulada (MSW): no hace falta backend, base de datos ni ningún archivo `.env`.
 
-Qué esperar en cada escenario:
+#### Probar los estados de carga y error
 
-| Escenario          | Dónde se ve                                                                                                                                                                    |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Lento              | Al abrir un detalle aparece el esqueleto de carga. En un listado que ya tiene datos, "Recargar" se deshabilita y se sigue mostrando el dato anterior hasta que llega el nuevo. |
-| Error del servidor | Mensaje de error con botón "Reintentar".                                                                                                                                       |
-| Error de red       | Mensaje "No pudimos conectarnos" con botón "Reintentar".                                                                                                                       |
+Arriba de cada app hay una barra **"Modo demostración"** con el selector **"Simular respuesta"**, que cambia cómo responde la API simulada. Al recargar la página vuelve a **Normal**. Las dos apps lo aplican distinto, a propósito, para mostrar los dos casos:
 
-En Movimientos, registrar un cargo mayor al saldo devuelve un 422 del mock y el formulario muestra "Saldo insuficiente." en el campo Monto. Ese 422 y el aviso `[http-error]` aparecen en la consola a propósito: es el `onError` centralizado reportando.
+- **Cuentas:** el cambio aplica a la **próxima consulta**; hay que pulsar "Recargar" o abrir un detalle.
+- **Movimientos:** al cambiar la opción, la pantalla vuelve a cargarse desde cero en el momento.
 
-Variables de entorno de las apps (opcionales, en un `.env.local` dentro de cada app):
+| Opción                 | Qué hace la API simulada | Cómo verlo                                                                                                                                          |
+| ---------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Normal                 | Responde en ~400 ms      | —                                                                                                                                                   |
+| Respuesta lenta        | Tarda 2,5 s              | En Movimientos, el esqueleto del listado aparece apenas se elige. En Cuentas, abrir un detalle muestra el esqueleto (ver la nota sobre "Recargar"). |
+| Servicio no disponible | Responde 500             | En Cuentas, pulsar "Recargar" o abrir un detalle; en Movimientos se ve al elegirlo. Mensaje de error con botón "Reintentar".                        |
+| Sin conexión           | Simula una caída de red  | Igual que el anterior, con el mensaje "No pudimos conectarnos…".                                                                                    |
 
-| Variable            | Por defecto | Efecto                                                       |
-| ------------------- | ----------- | ------------------------------------------------------------ |
-| `VITE_USE_MOCKS`    | activo      | `false` desactiva MSW y la barra de demo.                    |
-| `VITE_API_BASE_URL` | `/api`      | URL base del cliente HTTP y de los mocks; para una API real. |
+**Nota sobre "Recargar" con respuesta lenta.** Cuando un listado ya tiene datos y se recarga, la app **no** vacía la pantalla para mostrar el esqueleto: deja visible la lista anterior y deshabilita el botón "Recargar" hasta que llega la nueva. Es intencional (_stale-while-revalidate_, ver [ADR-04](#adr-04-requeststore-observable-donde-gana-la-última-petición)): borrar datos válidos para mostrar un esqueleto empeora la experiencia. El esqueleto solo aparece cuando todavía no hay nada que mostrar, como en la primera carga o al abrir un detalle.
+
+En Movimientos, registrar un cargo mayor al saldo de la cuenta devuelve un 422 y el formulario muestra "Saldo insuficiente." en el campo Monto. Ese 422 y el aviso `[http-error]` aparecen en la consola del navegador a propósito: es el `onError` centralizado reportando el error.
+
+#### Variables de entorno (opcionales)
+
+Las dos apps funcionan sin configurar nada. Las variables tienen valores por defecto en el código y están documentadas en `apps/*/.env.example`. Solo si se quiere cambiar algo, se copia ese archivo como `.env.local` (los `.env*` están en `.gitignore`, salvo el `.env.example`).
+
+| Variable            | Valor por defecto | Para qué sirve                                                        |
+| ------------------- | ----------------- | --------------------------------------------------------------------- |
+| `VITE_USE_MOCKS`    | `true`            | `false` apaga MSW y la barra de demostración, para usar una API real. |
+| `VITE_API_BASE_URL` | `/api`            | URL base del cliente HTTP (y de los mocks).                           |
 
 ### Scripts de la raíz
 
@@ -60,7 +70,7 @@ Variables de entorno de las apps (opcionales, en un `.env.local` dentro de cada 
 | `pnpm test`          | Ejecuta Vitest en todos los proyectos.                          |
 | `pnpm test:coverage` | Igual, con cobertura (reportes `text` y `lcov`).                |
 | `pnpm typecheck`     | `tsc` / `vue-tsc` en todos los proyectos.                       |
-| `pnpm lint`          | ESLint con reglas de SonarJS.                                   |
+| `pnpm lint`          | ESLint con reglas de calidad (`eslint-plugin-sonarjs`).         |
 | `pnpm format:check`  | Prettier en modo verificación.                                  |
 | `pnpm changeset`     | Registra un cambio para el próximo release.                     |
 | `pnpm pack:packages` | Genera los `.tgz` publicables en `dist-packages/`.              |
@@ -315,7 +325,7 @@ Cada entrada sigue el formato Contexto / Decisión / Consecuencias.
 ### ADR-08. Radix (React) y Reka UI (Vue), con Tailwind v4 y tokens compartidos
 
 - **Contexto:** un modal accesible exige foco atrapado, cierre con Escape, `aria-modal` y devolver el foco. Escribirlo a mano en dos frameworks duplica trabajo y riesgo.
-- **Decisión:** componentes headless: Radix en React y Reka UI en Vue, que es el port de Radix y tiene la misma anatomía. Estilos con Tailwind v4 y un tema común en `@fe-platform/ui-tokens`. Se descartó Headless UI para Vue (sin versiones nuevas desde septiembre de 2024) y shadcn (copia componentes al repo y sube la duplicación que mide SonarQube).
+- **Decisión:** componentes headless: Radix en React y Reka UI en Vue, que es el port de Radix y tiene la misma anatomía. Estilos con Tailwind v4 y un tema común en `@fe-platform/ui-tokens`. Se descartó Headless UI para Vue (sin versiones nuevas desde septiembre de 2024) y shadcn (copia el código de los componentes dentro del repo, que pasa a ser código propio para mantener y probar).
 - **Consecuencias:** ambas apps se ven igual sin compartir componentes. La paleta es neutra y no imita a ninguna entidad real.
 
 ### ADR-09. TypeScript 6.0
@@ -346,8 +356,7 @@ Hoy son 176 tests: 56 del núcleo, 24 de React, 27 de Vue, 14 del mock, 25 de Cu
 ### Análisis estático
 
 - **TypeScript estricto** en todo el monorepo (`tsconfig.base.json`).
-- **ESLint** con `typescript-eslint`, `eslint-plugin-sonarjs` (las mismas reglas que aplica SonarQube, pero en local), `eslint-plugin-react-hooks` y `eslint-plugin-vue`. Prettier se encarga del formato y `eslint-config-prettier` evita conflictos.
-- **SonarQube**: `sonar-project.properties` define fuentes, tests, exclusiones (`dist`, `coverage`, `mockServiceWorker.js`) y los reportes `lcov` de cada proyecto. Los tests no cuentan para duplicación.
+- **ESLint** con `typescript-eslint`, `eslint-plugin-sonarjs` (reglas de calidad que ESLint no trae: complejidad cognitiva, código duplicado, regex vulnerables a ReDoS), `eslint-plugin-react-hooks` y `eslint-plugin-vue`. Prettier se encarga del formato y `eslint-config-prettier` evita conflictos.
 - **Cadena de suministro**: `minimumReleaseAge: 1440` en `pnpm-workspace.yaml` impide instalar versiones publicadas hace menos de un día.
 
 ### Convención de commits
@@ -370,11 +379,11 @@ El hook `pre-commit` ejecuta lint-staged: ESLint y Prettier solo sobre los archi
 
 ### `ci.yml`: cada pull request y cada push a `main`
 
-| Job       | Depende de | Pasos                                                                                                                                 | Artefacto                      |
-| --------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| `quality` | —          | `pnpm install --frozen-lockfile`, formato, lint, build de librerías, typecheck, tests con cobertura y análisis de SonarQube opcional. | `coverage` (lcov, 7 días)      |
-| `package` | `quality`  | Build, `pnpm pack:packages` y smoke test de los `.tgz`.                                                                               | `packages` (`*.tgz`)           |
-| `apps`    | `quality`  | Build de librerías y de las dos apps.                                                                                                 | `apps` (`apps/*/dist`, 7 días) |
+| Job       | Depende de | Pasos                                                                                                | Artefacto                      |
+| --------- | ---------- | ---------------------------------------------------------------------------------------------------- | ------------------------------ |
+| `quality` | —          | `pnpm install --frozen-lockfile`, formato, lint, build de librerías, typecheck, tests con cobertura. | `coverage` (lcov, 7 días)      |
+| `package` | `quality`  | Build, `pnpm pack:packages` y smoke test de los `.tgz`.                                              | `packages` (`*.tgz`)           |
+| `apps`    | `quality`  | Build de librerías y de las dos apps.                                                                | `apps` (`apps/*/dist`, 7 días) |
 
 El smoke test (`scripts/smoke-test-packages.sh`) instala los tarballs con npm en un proyecto vacío, fuera del monorepo, y comprueba que se importan en ESM y en CJS. Es la prueba de que el paquete funciona como dependencia independiente, sin los atajos del workspace.
 
@@ -384,21 +393,7 @@ Usa `changesets/action`. Si hay changesets pendientes, abre o actualiza el PR `c
 
 ### Configuración del repositorio en GitHub
 
-Para que los dos workflows funcionen en un repositorio propio (por ejemplo, un fork) hay un ajuste obligatorio y uno opcional.
-
-**Obligatorio para `release.yml`.** En _Settings → Actions → General → Workflow permissions_, activar **"Allow GitHub Actions to create and approve pull requests"**. GitHub lo trae desactivado. Sin él, el paso que abre el PR de versiones falla con `GitHub Actions is not permitted to create or approve pull requests`. Como ese PR lo abre `github-actions[bot]`, la primera vez GitHub pide aprobar manualmente que el CI corra sobre él (_Approve and run workflows_).
-
-**Opcional: SonarQube.** El análisis está preparado pero **no forma parte de esta entrega**: no hay un servidor de SonarQube asociado y el paso se omite solo. Las mismas reglas corren igual en cada build a través de `eslint-plugin-sonarjs` (`pnpm lint`). Para activarlo:
-
-1. Crear el proyecto con la clave `bank-http-platform` en un servidor SonarQube (o en SonarCloud, agregando `sonar.organization` en `sonar-project.properties`).
-2. Configurar en el repositorio:
-
-| Nombre           | Dónde                 | Efecto                                                    |
-| ---------------- | --------------------- | --------------------------------------------------------- |
-| `SONAR_TOKEN`    | _Secrets → Actions_   | Activa el paso "SonarQube analysis" del job `quality`.    |
-| `SONAR_HOST_URL` | _Variables → Actions_ | URL del servidor SonarQube. No hace falta con SonarCloud. |
-
-El paso usa los reportes `lcov` que genera `pnpm test:coverage` y la configuración de `sonar-project.properties` (fuentes, tests y exclusiones).
+Para que `release.yml` funcione en un repositorio propio (por ejemplo, un fork), en _Settings → Actions → General → Workflow permissions_ hay que activar **"Allow GitHub Actions to create and approve pull requests"**. GitHub lo trae desactivado y, sin él, el paso que abre el PR de versiones falla con `GitHub Actions is not permitted to create or approve pull requests`. Como ese PR lo abre `github-actions[bot]`, GitHub pide aprobar manualmente que el CI corra sobre él (_Approve and run workflows_). El workflow de CI no necesita ninguna configuración ni secretos.
 
 ## Estrategia de evolución y versionamiento
 
