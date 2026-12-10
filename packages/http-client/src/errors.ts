@@ -18,9 +18,10 @@ export interface HttpErrorDetails {
  * cada caso se normaliza en una sola clase con un `kind`, para que los
  * consumidores tengan un solo `catch` y un solo `switch`.
  *
- * La excepción son los errores de programación detectados antes de enviar
- * nada (por ejemplo, un parámetro de ruta faltante): se lanzan como
- * `TypeError` y no pasan por `onError`, porque no describen al servicio.
+ * La excepción son los errores de programación del consumidor: un parámetro
+ * de ruta faltante, un interceptor que lanza o un cuerpo que no se puede
+ * serializar. Salen tal cual (no como `HttpError`), no se reintentan y no
+ * pasan por `onError`, porque no describen al servicio.
  */
 export class HttpError extends Error {
   override readonly name = 'HttpError';

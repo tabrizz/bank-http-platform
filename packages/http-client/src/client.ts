@@ -72,18 +72,24 @@ export function createHttpClient(config: HttpClientConfig): HttpClient {
     }
 
     const timeoutMs = options.timeoutMs ?? config.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-    let response = await fetchImpl(context.url, {
-      method: context.method,
-      headers: context.headers,
-      body: context.body ?? null,
-      signal: withTimeout(options.signal, timeoutMs),
-    });
+    let response = await transport(
+      () =>
+        fetchImpl(context.url, {
+          method: context.method,
+          headers: context.headers,
+          body: context.body ?? null,
+          signal: withTimeout(options.signal, timeoutMs),
+        }),
+      origin,
+      options.signal,
+    );
 
     for (const intercept of config.interceptors?.response ?? []) {
       response = await intercept(response, context);
     }
 
-    const data = parseBody(await readText(response), response, origin);
+    const text = await transport(() => readText(response), origin, options.signal);
+    const data = parseBody(text, response, origin);
 
     if (!response.ok) {
       throw new HttpError({
@@ -119,7 +125,12 @@ export function createHttpClient(config: HttpClientConfig): HttpClient {
       try {
         return await send<TData>(origin, options);
       } catch (error) {
-        const httpError = classifyError(error, origin, options.signal);
+        // Lo que no es `HttpError` no vino de la red: es un error de
+        // programación del consumidor (un interceptor que lanza, un body que
+        // no se puede serializar). Se deja pasar tal cual: reintentarlo no lo
+        // arregla y reportarlo como falla del servicio confundiría la telemetría.
+        if (!isHttpError(error)) throw error;
+        const httpError = error;
         if (!retry || attempt >= maxAttempts || !isRetryable(httpError)) {
           fail(httpError);
         }
@@ -191,6 +202,24 @@ function isNativeBody(body: unknown): body is BodyInit {
     body instanceof ArrayBuffer ||
     ArrayBuffer.isView(body)
   );
+}
+
+/**
+ * Ejecuta un paso de entrada/salida (el `fetch` o la lectura del cuerpo) y
+ * traduce su falla a `HttpError`: red, timeout o cancelación. Solo estos
+ * pasos se clasifican así; un error en el código del consumidor no es una
+ * falla del servicio y no debe parecerlo.
+ */
+async function transport<T>(
+  step: () => Promise<T>,
+  origin: RequestOrigin,
+  signal: AbortSignal | undefined,
+): Promise<T> {
+  try {
+    return await step();
+  } catch (cause) {
+    throw classifyError(cause, origin, signal);
+  }
 }
 
 /** Une la señal del consumidor con un timeout; la que dispare primero aborta. */

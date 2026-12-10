@@ -166,6 +166,8 @@ await api.get<Movement[]>('/movements', { headers: { 'X-Request-Id': crypto.rand
 
 Si a la ruta le falta un parámetro, la promesa se rechaza con un `TypeError` (`Missing value for path parameter ":id"...`) antes de enviar nada. Es un error de programación, no de red, así que no se reintenta, no pasa por `onError` ni se convierte en `HttpError`.
 
+Lo mismo vale para cualquier otro error de programación: un interceptor que lanza una excepción o un `body` que no se puede serializar (por ejemplo, con una referencia circular). Esos errores salen tal cual. Solo las fallas del `fetch` y de la lectura del cuerpo se convierten en `HttpError` de tipo `network`, `timeout` o `aborted`.
+
 ## Interceptores y `extend()`
 
 Los interceptores de petición reciben un `RequestContext` (`method`, `url`, `headers` como objeto `Headers` y `body`) y devuelven el contexto, de forma síncrona o con una promesa. Corren en el orden en que se declaran y otra vez en cada reintento, así que un token que se renovó entre intentos se toma en el siguiente.

@@ -389,6 +389,37 @@ describe('centralized error handling', () => {
   });
 });
 
+describe('programming errors', () => {
+  it('lets an interceptor bug through without retrying or reporting it', async () => {
+    const onError = vi.fn();
+    const bug = new TypeError('interceptor bug');
+    const interceptor = vi.fn(() => {
+      throw bug;
+    });
+
+    const request = client({
+      onError,
+      retry: { attempts: 2, delayMs: 1 },
+      interceptors: { request: [interceptor] },
+    }).get('/accounts');
+
+    await expect(request).rejects.toBe(bug);
+    expect(interceptor).toHaveBeenCalledTimes(1);
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it('lets a body that cannot be serialized through without reporting it', async () => {
+    const onError = vi.fn();
+    const body: Record<string, unknown> = {};
+    body.self = body;
+
+    await expect(client({ onError }).put('/accounts/ACC-1', body)).rejects.toBeInstanceOf(
+      TypeError,
+    );
+    expect(onError).not.toHaveBeenCalled();
+  });
+});
+
 describe('retry policy', () => {
   it('retries idempotent requests on transient failures', async () => {
     let calls = 0;
