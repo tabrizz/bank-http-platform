@@ -36,14 +36,18 @@ export function AccountsContainer() {
           </h2>
           <RefreshIndicator active={isRefreshing} label="Actualizando cuentas…" />
         </div>
-        <button
-          type="button"
-          onClick={() => void accounts.refetch()}
-          disabled={accounts.isLoading}
-          className="rounded-md border border-line bg-surface-raised px-3 py-1.5 text-sm font-medium text-ink hover:border-brand-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          Recargar
-        </button>
+        {/* Con un error en pantalla, la acción es el "Reintentar" del propio
+            mensaje; mostrar también "Recargar" serían dos botones que hacen lo mismo. */}
+        {!accounts.isError && (
+          <button
+            type="button"
+            onClick={() => void accounts.refetch()}
+            disabled={accounts.isLoading}
+            className="rounded-md border border-line bg-surface-raised px-3 py-1.5 text-sm font-medium text-ink hover:border-brand-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            Recargar
+          </button>
+        )}
       </div>
 
       {renderContent()}

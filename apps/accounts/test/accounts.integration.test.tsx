@@ -31,6 +31,19 @@ describe('header', () => {
 });
 
 describe('accounts list', () => {
+  it('offers a single retry action when the list fails', async () => {
+    server.use(
+      http.get(`${TEST_BASE_URL}/accounts`, () =>
+        HttpResponse.json({ code: 'INTERNAL_ERROR', message: 'boom' }, { status: 500 }),
+      ),
+    );
+    renderApp();
+
+    const alert = await screen.findByRole('alert');
+    expect(within(alert).getByRole('button', { name: 'Reintentar' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Recargar' })).toBeNull();
+  });
+
   it('shows the skeleton instead of the previous list when retrying after an error', async () => {
     const { user } = renderApp();
     await screen.findByRole('list', { name: 'Mis cuentas' });
