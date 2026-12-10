@@ -6,7 +6,20 @@ export default {
     'scope-enum': [
       2,
       'always',
-      ['http-client', 'react', 'vue', 'mocks', 'ui', 'accounts', 'movements', 'ci', 'repo', 'docs'],
+      [
+        'http-client',
+        'react',
+        'vue',
+        'mocks',
+        'ui',
+        'accounts',
+        'movements',
+        'ci',
+        'repo',
+        'docs',
+        'release',
+        'deps',
+      ],
     ],
   },
 };

@@ -1,0 +1,133 @@
+# Integración continua: valida cada pull request y cada push a main.
+# Orden pensado para fallar rápido: formato y lint primero (segundos),
+# luego build, tipos y tests. El paquete distribuible solo se genera si
+# la calidad pasó.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Lint, types and tests
+    runs-on: ubuntu-latest
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # SonarQube necesita el historial para calcular el código nuevo.
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check formatting
+        run: pnpm format:check
+
+      - name: Lint (ESLint + SonarJS rules)
+        run: pnpm lint
+
+      # Las librerías se construyen antes de typecheck y tests porque los
+      # adaptadores y las apps las consumen desde dist/, como lo haría un
+      # equipo externo.
+      - name: Build libraries
+        run: pnpm build
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Unit and integration tests with coverage
+        run: pnpm test:coverage
+
+      - name: Upload coverage reports
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: |
+            packages/*/coverage/lcov.info
+            apps/*/coverage/lcov.info
+          retention-days: 7
+
+      # El análisis solo corre si el repositorio tiene configurado el token.
+      # Así un fork o un clon sin SonarQube no rompe el pipeline.
+      - name: SonarQube analysis
+        if: ${{ env.SONAR_TOKEN != '' }}
+        uses: SonarSource/sonarqube-scan-action@v8
+        env:
+          SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
+
+  package:
+    name: Build distributable packages
+    needs: quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build libraries
+        run: pnpm build
+
+      - name: Pack publishable packages
+        run: pnpm pack:packages
+
+      # Instala los .tgz en un proyecto vacío y los importa en ESM y CJS:
+      # demuestra que el paquete funciona fuera del monorepo.
+      - name: Smoke test packed tarballs
+        run: ./scripts/smoke-test-packages.sh dist-packages/packages
+
+      - name: Upload packages
+        uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: dist-packages/packages/*.tgz
+
+  apps:
+    name: Build consumer apps
+    needs: quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build libraries and apps
+        run: pnpm build && pnpm build:apps
+
+      - name: Upload app bundles
+        uses: actions/upload-artifact@v7
+        with:
+          name: apps
+          path: apps/*/dist
+          retention-days: 7

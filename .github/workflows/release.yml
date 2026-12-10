@@ -1,0 +1,69 @@
+# Entrega continua con Changesets.
+#
+# 1. Cada PR que cambia una librería incluye un archivo en .changeset/ con
+#    el tipo de cambio (patch, minor, major) y una descripción.
+# 2. Al llegar a main, este workflow abre (o actualiza) un PR "version
+#    packages" que sube las versiones y escribe los CHANGELOG.
+# 3. Al mergear ese PR, publica los paquetes en el registro.
+#
+# La publicación solo se activa si existe el secreto NPM_TOKEN; sin él, el
+# flujo igual versiona y genera los changelogs.
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+  id-token: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Version and publish
+    runs-on: ubuntu-latest
+    env:
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build libraries
+        run: pnpm build
+
+      - name: Create version PR or publish
+        if: ${{ env.NPM_TOKEN != '' }}
+        uses: changesets/action@v2
+        with:
+          version: pnpm version-packages
+          publish: pnpm release
+          title: 'chore(release): version packages'
+          commit: 'chore(release): version packages'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_CONFIG_PROVENANCE: true
+
+      - name: Create version PR (no registry configured)
+        if: ${{ env.NPM_TOKEN == '' }}
+        uses: changesets/action@v2
+        with:
+          version: pnpm version-packages
+          title: 'chore(release): version packages'
+          commit: 'chore(release): version packages'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
