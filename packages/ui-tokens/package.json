@@ -1,0 +1,13 @@
+{
+  "name": "@fe-platform/ui-tokens",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Shared Tailwind CSS v4 theme tokens for the reference consumers.",
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    "./theme.css": "./theme.css"
+  }
+}
