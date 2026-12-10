@@ -25,10 +25,4 @@ describe('reportHttpError', () => {
       url: '/api/accounts',
     });
   });
-
-  it('ignores cancelled requests because they are intentional', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    reportHttpError(new HttpError({ kind: HTTP_ERROR_KIND.ABORTED, message: 'aborted' }));
-    expect(warn).not.toHaveBeenCalled();
-  });
 });

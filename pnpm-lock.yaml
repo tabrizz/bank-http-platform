@@ -214,6 +214,9 @@ importers:
 
   apps/accounts:
     dependencies:
+      '@fe-platform/error-messages':
+        specifier: workspace:^
+        version: link:../../packages/error-messages
       '@fe-platform/http-client':
         specifier: workspace:^
         version: link:../../packages/http-client

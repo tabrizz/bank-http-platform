@@ -1,5 +1,5 @@
 import type { HttpError } from '@fe-platform/http-client';
-import { getErrorMessage } from './error-messages';
+import { getErrorMessage } from '@fe-platform/error-messages';
 
 export interface ErrorStateProps {
   error: HttpError | undefined;

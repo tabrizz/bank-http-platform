@@ -43,7 +43,7 @@ src/
     containers/            usan useQuery y deciden carga, error, vacío o datos
     components/            presentacionales: solo reciben props (lista, tarjeta, detalle, diálogo Radix)
     index.ts               única entrada pública de la feature
-  shared/ui/               LoadingState, ErrorState, EmptyState y los textos de error
+  shared/ui/               LoadingState, ErrorState, EmptyState, RefreshIndicator (textos de error: @fe-platform/error-messages)
   dev/ScenarioSwitcher.tsx barra "Modo demostración" (solo con mocks)
 ```
 
@@ -54,6 +54,5 @@ Los contenedores son los únicos que conocen el hook y el servicio; los componen
 | Archivo                         | Tipo        | Qué cubre                                                                                                                                   |
 | ------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `accounts.integration.test.tsx` | Integración | App completa con el cliente real y MSW en Node: carga, error 500 y de red, vacío, detalle, cierre con Escape, 404 en el detalle, reintento. |
-| `error-messages.test.ts`        | Unitario    | Texto para cada `kind` y status; nunca muestra el cuerpo de un 5xx.                                                                         |
 | `error-reporter.test.ts`        | Unitario    | Reporta fallas e ignora cancelaciones.                                                                                                      |
 | `formatters.test.ts`            | Unitario    | Moneda, tipo de cuenta, número enmascarado y fechas.                                                                                        |

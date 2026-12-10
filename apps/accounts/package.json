@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@fe-platform/error-messages": "workspace:^",
     "@fe-platform/http-client": "workspace:^",
     "@fe-platform/http-client-react": "workspace:^",
     "@fe-platform/mock-api": "workspace:^",
