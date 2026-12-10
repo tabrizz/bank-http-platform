@@ -6,7 +6,7 @@ import {
   RETRYABLE_STATUS,
   type HttpMethod,
 } from './constants';
-import { HttpError, toHttpError } from './errors';
+import { HttpError, isHttpError, toHttpError } from './errors';
 import type {
   HttpClient,
   HttpClientConfig,
@@ -119,12 +119,12 @@ export function createHttpClient(config: HttpClientConfig): HttpClient {
       try {
         return await send<TData>(origin, options);
       } catch (error) {
-        const httpError = toHttpError(error, origin);
+        const httpError = classifyError(error, origin, options.signal);
         if (!retry || attempt >= maxAttempts || !isRetryable(httpError)) {
           fail(httpError);
         }
         await wait(backoffDelay(retry, attempt), options.signal).catch((abortError: unknown) =>
-          fail(toHttpError(abortError, origin)),
+          fail(classifyError(abortError, origin, options.signal)),
         );
       }
     }
@@ -209,6 +209,28 @@ function parseBody(text: string, response: Response, origin: RequestOrigin): unk
       ...origin,
     });
   }
+}
+
+/**
+ * Si quien llamó canceló la petición, el error es `aborted` sin importar
+ * el motivo. `abort(reason)` acepta cualquier valor y `fetch` rechaza con
+ * ese mismo valor, así que mirar solo el nombre del error lo confundiría
+ * con una falla de red y se reportaría a `onError` por error.
+ */
+function classifyError(
+  error: unknown,
+  origin: RequestOrigin,
+  signal: AbortSignal | undefined,
+): HttpError {
+  if (signal?.aborted && !isHttpError(error)) {
+    return new HttpError({
+      kind: HTTP_ERROR_KIND.ABORTED,
+      message: 'The request was aborted',
+      cause: error,
+      ...origin,
+    });
+  }
+  return toHttpError(error, origin);
 }
 
 function isRetryable(error: HttpError): boolean {

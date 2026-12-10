@@ -322,6 +322,23 @@ describe('centralized error handling', () => {
     expect((await catchError(pending)).kind).toBe('aborted');
   });
 
+  it('reports aborted, not network, when the caller cancels with a custom reason', async () => {
+    server.use(
+      http.get(`${BASE_URL}/slow`, async () => {
+        await delay(200);
+        return HttpResponse.json({});
+      }),
+    );
+    const onError = vi.fn();
+    const controller = new AbortController();
+
+    const pending = client({ onError }).get('/slow', { signal: controller.signal });
+    controller.abort(new Error('user left the page'));
+
+    expect((await catchError(pending)).kind).toBe('aborted');
+    expect(onError).not.toHaveBeenCalled();
+  });
+
   it('calls onError once per failure, but not for cancellations', async () => {
     server.use(
       http.get(`${BASE_URL}/fail`, () => new HttpResponse(null, { status: 500 })),
