@@ -1,6 +1,6 @@
 import { MOCK_SCENARIO, setScenario } from '@fe-platform/mock-api';
 import userEvent from '@testing-library/user-event';
-import { http } from 'msw';
+import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 import {
   API_URL,
@@ -45,6 +45,40 @@ describe('Movements list', () => {
     expect(textOf(items[4])).toContain('Abono');
     expect(textOf(items[4])).toContain('Cuenta sueldo');
     expect(document.body.querySelector('[aria-busy="true"]')).toBeNull();
+  });
+
+  it('shows the skeleton instead of the previous list when retrying after an error', async () => {
+    const user = userEvent.setup();
+    mountApp();
+    await waitForList(SEEDED_NEWEST_FIRST);
+    server.use(
+      http.get(`${API_URL}/movements`, () =>
+        HttpResponse.json({ code: 'INTERNAL_ERROR', message: 'boom' }, { status: 500 }),
+      ),
+    );
+    await user.selectOptions(getById<HTMLSelectElement>('account-filter'), 'ACC-002');
+    await waitForText('No pudimos cargar tus movimientos');
+    expect(listedDescriptions()).toEqual([]);
+
+    let releaseResponse: (() => void) | undefined;
+    const gate = new Promise<void>((resolve) => {
+      releaseResponse = resolve;
+    });
+    server.resetHandlers();
+    server.use(
+      http.get(`${API_URL}/movements`, async () => {
+        await gate;
+        return undefined;
+      }),
+    );
+    await user.click(getButton('Reintentar'));
+
+    await waitForText('Cargando movimientos…');
+    expect(listedDescriptions()).toEqual([]);
+    expect(textOf(document.body)).not.toContain('Actualizando movimientos…');
+
+    releaseResponse?.();
+    await waitForList(['Transferencia recibida']);
   });
 
   it('keeps the current list visible and announces the update while it reloads', async () => {
