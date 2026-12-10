@@ -1,0 +1,6 @@
+packages:
+  - packages/*
+  - apps/*
+
+# Supply-chain guard: only install versions published at least one day ago.
+minimumReleaseAge: 1440
