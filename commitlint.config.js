@@ -11,6 +11,7 @@ export default {
         'react',
         'vue',
         'mocks',
+        'error-messages',
         'ui',
         'accounts',
         'movements',

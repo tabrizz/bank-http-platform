@@ -390,7 +390,7 @@ feat(http-client): add jitter to retry backoff
 | Elemento | Valores permitidos                                                                                                                     |
 | -------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | Tipos    | Los de `@commitlint/config-conventional`: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `ci`, `build`, `perf`, `style`, `revert` |
-| Scopes   | `http-client`, `react`, `vue`, `mocks`, `ui`, `accounts`, `movements`, `ci`, `repo`, `docs`, `release`, `deps`                         |
+| Scopes   | `http-client`, `react`, `vue`, `mocks`, `error-messages`, `ui`, `accounts`, `movements`, `ci`, `repo`, `docs`, `release`, `deps`       |
 
 El hook `pre-commit` ejecuta lint-staged: ESLint y Prettier solo sobre los archivos del commit.
 
