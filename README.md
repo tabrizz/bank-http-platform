@@ -14,7 +14,7 @@ Este monorepo centraliza esa parte en un paquete versionado:
 
 ## Inicio rápido
 
-Requisitos: Node `>= 20.19` (CI usa Node 24, según `.nvmrc`) y pnpm 12. La versión exacta de pnpm está fijada en `packageManager`; con Corepack se activa sola:
+Requisitos: Node **22.18 o superior** (o 24.11+; `.nvmrc` fija la 24) y pnpm 12. Ese mínimo lo impone el tooling de desarrollo (tsdown y Vitest) y el CI lo prueba en cada push. La librería publicada es más permisiva: funciona desde Node 20.19 (`engines` de cada paquete). La versión exacta de pnpm está fijada en `packageManager`; con Corepack se activa sola:
 
 ```bash
 corepack enable          # si su Node no incluye Corepack: npm i -g corepack
