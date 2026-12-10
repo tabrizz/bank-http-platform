@@ -23,6 +23,8 @@ pnpm build               # compila las librerías (ESM + CJS + tipos)
 pnpm test                # todos los tests del monorepo
 ```
 
+Durante `pnpm build`, tsdown muestra `WARN We recommend using the ESM format instead of CommonJS.` por cada librería. Es esperado: se publica también CJS a propósito para equipos con tooling CommonJS (ver [ADR-06](#adr-06-publicar-esm--cjs-con-tsdown-validado-con-publint-y-attw)).
+
 Las apps consumen las librerías desde `dist/`, por eso `pnpm build` va antes de levantarlas.
 
 ```bash
@@ -30,7 +32,24 @@ pnpm --filter @fe-platform/accounts-app dev     # Cuentas (React):     http://lo
 pnpm --filter @fe-platform/movements-app dev    # Movimientos (Vue):   http://localhost:5174
 ```
 
-Las apps arrancan con una API simulada (MSW) y muestran una barra "Herramienta de demo" con un selector de escenarios: **Normal**, **Lento** (2,5 s de latencia), **Error del servidor** (500) y **Error de red**. Sirve para ver los estados de carga y error sin desconectar la red. Con `VITE_USE_MOCKS=false` los mocks y la barra se desactivan.
+Las apps arrancan con una API simulada (MSW) y muestran una barra "Herramienta de demo" con un selector de escenarios: **Normal**, **Lento** (2,5 s de latencia), **Error del servidor** (500) y **Error de red**. Sirve para ver los estados de carga y error sin desconectar la red. El cambio aplica a la siguiente petición y el escenario vuelve a **Normal** al recargar la página.
+
+Qué esperar en cada escenario:
+
+| Escenario          | Dónde se ve                                                                                                                                                                    |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Lento              | Al abrir un detalle aparece el esqueleto de carga. En un listado que ya tiene datos, "Recargar" se deshabilita y se sigue mostrando el dato anterior hasta que llega el nuevo. |
+| Error del servidor | Mensaje de error con botón "Reintentar".                                                                                                                                       |
+| Error de red       | Mensaje "No pudimos conectarnos" con botón "Reintentar".                                                                                                                       |
+
+En Movimientos, registrar un cargo mayor al saldo devuelve un 422 del mock y el formulario muestra "Saldo insuficiente." en el campo Monto. Ese 422 y el aviso `[http-error]` aparecen en la consola a propósito: es el `onError` centralizado reportando.
+
+Variables de entorno de las apps (opcionales, en un `.env.local` dentro de cada app):
+
+| Variable            | Por defecto | Efecto                                                       |
+| ------------------- | ----------- | ------------------------------------------------------------ |
+| `VITE_USE_MOCKS`    | activo      | `false` desactiva MSW y la barra de demo.                    |
+| `VITE_API_BASE_URL` | `/api`      | URL base del cliente HTTP y de los mocks; para una API real. |
 
 ### Scripts de la raíz
 
@@ -363,12 +382,23 @@ El smoke test (`scripts/smoke-test-packages.sh`) instala los tarballs con npm en
 
 Usa `changesets/action`. Si hay changesets pendientes, abre o actualiza el PR `chore(release): version packages`, que sube las versiones y escribe los `CHANGELOG.md`. El paquete distribuible es el `.tgz` que deja el job `package` del CI; publicarlo en un registro (npm o uno privado de la organización) queda fuera del alcance del caso y sería un paso más en este workflow.
 
-### Secretos y variables opcionales
+### Configuración del repositorio en GitHub
 
-| Nombre           | Tipo     | Efecto                                                                  |
-| ---------------- | -------- | ----------------------------------------------------------------------- |
-| `SONAR_TOKEN`    | Secreto  | Activa el análisis de SonarQube en `quality`. Sin él, el paso se omite. |
-| `SONAR_HOST_URL` | Variable | URL del servidor SonarQube propio.                                      |
+Para que los dos workflows funcionen en un repositorio propio (por ejemplo, un fork) hay un ajuste obligatorio y uno opcional.
+
+**Obligatorio para `release.yml`.** En _Settings → Actions → General → Workflow permissions_, activar **"Allow GitHub Actions to create and approve pull requests"**. GitHub lo trae desactivado. Sin él, el paso que abre el PR de versiones falla con `GitHub Actions is not permitted to create or approve pull requests`. Como ese PR lo abre `github-actions[bot]`, la primera vez GitHub pide aprobar manualmente que el CI corra sobre él (_Approve and run workflows_).
+
+**Opcional: SonarQube.** El análisis está preparado pero **no forma parte de esta entrega**: no hay un servidor de SonarQube asociado y el paso se omite solo. Las mismas reglas corren igual en cada build a través de `eslint-plugin-sonarjs` (`pnpm lint`). Para activarlo:
+
+1. Crear el proyecto con la clave `bank-http-platform` en un servidor SonarQube (o en SonarCloud, agregando `sonar.organization` en `sonar-project.properties`).
+2. Configurar en el repositorio:
+
+| Nombre           | Dónde                 | Efecto                                                    |
+| ---------------- | --------------------- | --------------------------------------------------------- |
+| `SONAR_TOKEN`    | _Secrets → Actions_   | Activa el paso "SonarQube analysis" del job `quality`.    |
+| `SONAR_HOST_URL` | _Variables → Actions_ | URL del servidor SonarQube. No hace falta con SonarCloud. |
+
+El paso usa los reportes `lcov` que genera `pnpm test:coverage` y la configuración de `sonar-project.properties` (fuentes, tests y exclusiones).
 
 ## Estrategia de evolución y versionamiento
 
@@ -390,7 +420,7 @@ Ante la duda entre minor y major, la pregunta es: ¿el código de un consumidor 
 
 ### La salvedad de `0.x`
 
-Hoy los paquetes están en `0.1.0`. En `0.x`, un rango `^0.1.0` solo acepta `0.1.*`: cada minor (`0.2.0`) queda fuera del rango, como si fuera un major. Eso afecta en particular a los adaptadores, cuyo peer del núcleo (`workspace:^`) se publica como `^0.1.0`. Mientras el núcleo esté en `0.x`, cada minor suyo obliga a publicar también los adaptadores con el rango nuevo.
+Los paquetes arrancaron en `0.1.0`; la versión vigente de cada uno está en su `package.json` y su `CHANGELOG.md`. En `0.x`, un rango `^0.1.0` solo acepta `0.1.*`: cada minor (`0.2.0`) queda fuera del rango, como si fuera un major. Eso afecta en particular a los adaptadores, cuyo peer del núcleo (`workspace:^`) se publica como `^0.1.0`. Mientras el núcleo esté en `0.x`, cada minor suyo obliga a publicar también los adaptadores con el rango nuevo.
 
 El plan es publicar `1.0.0` cuando la API pública se considere estable, después de que al menos un equipo externo la adopte. Desde ahí, los minors son compatibles de verdad.
 
