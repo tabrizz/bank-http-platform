@@ -1,7 +1,7 @@
 import { createHttpClient, type HttpClient } from '@fe-platform/http-client';
 import { reportHttpError } from './error-reporter';
 
-/** Tiempo máximo por petición. Alcanza para el escenario "Lento" de los mocks. */
+/** Tiempo máximo por petición. Alcanza para la opción "Respuesta lenta" de los mocks (2,5 s). */
 const REQUEST_TIMEOUT_MS = 8000;
 
 /**

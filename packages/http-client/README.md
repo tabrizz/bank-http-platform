@@ -208,7 +208,7 @@ const paymentsApi = api.extend({
 
 ## Manejo de errores
 
-Toda falla sale como `HttpError`. Ya no hace falta distinguir un `TypeError` de red, una `DOMException` de cancelación o un 500 que `fetch` no rechaza.
+Toda falla del servicio (red, timeout, cancelación, status no 2xx o cuerpo ilegible) sale como `HttpError`; los errores de programación del consumidor salen tal cual (ver más arriba). Ya no hace falta distinguir un `TypeError` de red, una `DOMException` de cancelación o un 500 que `fetch` no rechaza.
 
 | `kind`    | Cuándo ocurre                                            | `status`    | `body`                         |
 | --------- | -------------------------------------------------------- | ----------- | ------------------------------ |

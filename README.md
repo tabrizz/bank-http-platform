@@ -92,7 +92,7 @@ Las dos apps funcionan sin configurar nada. Las variables tienen valores por def
 | `pnpm lint`          | ESLint con reglas de calidad (`eslint-plugin-sonarjs`).         |
 | `pnpm format:check`  | Prettier en modo verificación.                                  |
 | `pnpm changeset`     | Registra un cambio para el próximo release.                     |
-| `pnpm pack:packages` | Genera los `.tgz` publicables en `dist-packages/`.              |
+| `pnpm pack:packages` | Genera los `.tgz` publicables en `dist-packages/packages/`.     |
 
 ## Estructura del monorepo
 
@@ -101,6 +101,7 @@ packages/
   http-client/          núcleo: cliente HTTP, HttpError, request store (publicable)
   http-client-react/    hooks: HttpClientProvider, useQuery, useMutation (publicable)
   http-client-vue/      composables: plugin, useQuery, useMutation (publicable)
+  error-messages/       textos de error para la persona usuaria y contrato de errores de la API (privado)
   mock-api/             API bancaria simulada con MSW, para navegador y tests (privado)
   ui-tokens/            tema compartido de Tailwind v4 (privado)
 apps/
@@ -117,6 +118,7 @@ Documentación por paquete:
 - [`@fe-platform/http-client`](packages/http-client/README.md): configuración, errores, reintentos, store.
 - [`@fe-platform/http-client-react`](packages/http-client-react/README.md)
 - [`@fe-platform/http-client-vue`](packages/http-client-vue/README.md)
+- [`@fe-platform/error-messages`](packages/error-messages/README.md): textos de error compartidos por las dos apps.
 - [`@fe-platform/mock-api`](packages/mock-api/README.md)
 - Apps: [Cuentas](apps/accounts/README.md) y [Movimientos](apps/movements/README.md)
 
@@ -345,7 +347,7 @@ Cada entrada sigue el formato Contexto / Decisión / Consecuencias.
 
 - **Contexto:** un modal accesible exige foco atrapado, cierre con Escape, `aria-modal` y devolver el foco. Escribirlo a mano en dos frameworks duplica trabajo y riesgo.
 - **Decisión:** componentes headless: Radix en React y Reka UI en Vue, que es el port de Radix y tiene la misma anatomía. Estilos con Tailwind v4 y un tema común en `@fe-platform/ui-tokens`. Se descartó Headless UI para Vue (sin versiones nuevas desde septiembre de 2024) y shadcn (copia el código de los componentes dentro del repo, que pasa a ser código propio para mantener y probar).
-- **Consecuencias:** ambas apps se ven igual sin compartir componentes. La paleta es neutra y no imita a ninguna entidad real.
+- **Consecuencias:** ambas apps comparten paleta, tipografía y radios sin compartir componentes; cada una conserva su propio layout, como lo haría cada equipo. La paleta es neutra y no imita a ninguna entidad real.
 
 ### ADR-09. TypeScript 6.0
 
@@ -370,7 +372,7 @@ Cada entrada sigue el formato Contexto / Decisión / Consecuencias.
 | Adaptadores | Hooks y composables montados en componentes reales: desmontaje, cambio de args, `enabled`, StrictMode.           | Testing Library, Vue Test Utils |
 | Apps        | La app completa con el cliente real y la API simulada, desde lo que ve el usuario.                               | Testing Library + MSW           |
 
-Hoy son 184 tests: 57 del núcleo, 24 de React, 27 de Vue, 14 del mock, 28 de Cuentas y 34 de Movimientos. Las librerías tienen umbrales de cobertura en `vitest.config.ts` (líneas 90, funciones 90, ramas 85, sentencias 90) y `pnpm test:coverage` falla si bajan. MSW corre con `onUnhandledFrame: 'error'`, así ninguna petición sin handler pasa desapercibida.
+Cada paquete y cada app tiene su propia suite; `pnpm test` las corre todas y muestra el total. Las librerías tienen umbrales de cobertura en `vitest.config.ts` (líneas 90, funciones 90, ramas 85, sentencias 90) y `pnpm test:coverage` falla si bajan. MSW corre con `onUnhandledFrame: 'error'`, así ninguna petición sin handler pasa desapercibida.
 
 ### Análisis estático
 
