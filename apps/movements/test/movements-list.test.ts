@@ -1,13 +1,16 @@
 import { MOCK_SCENARIO, setScenario } from '@fe-platform/mock-api';
 import userEvent from '@testing-library/user-event';
+import { http } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  API_URL,
   db,
   getButton,
   getById,
   getDialog,
   listedDescriptions,
   mountApp,
+  server,
   setupMockApi,
   textOf,
   waitForText,
@@ -42,6 +45,32 @@ describe('Movements list', () => {
     expect(textOf(items[4])).toContain('Abono');
     expect(textOf(items[4])).toContain('Cuenta sueldo');
     expect(document.body.querySelector('[aria-busy="true"]')).toBeNull();
+  });
+
+  it('keeps the current list visible and announces the update while it reloads', async () => {
+    const user = userEvent.setup();
+    mountApp();
+    await waitForList(SEEDED_NEWEST_FIRST);
+    let releaseResponse: (() => void) | undefined;
+    const gate = new Promise<void>((resolve) => {
+      releaseResponse = resolve;
+    });
+    server.use(
+      http.get(`${API_URL}/movements`, async () => {
+        await gate;
+        return undefined;
+      }),
+    );
+
+    await user.selectOptions(getById<HTMLSelectElement>('account-filter'), 'ACC-002');
+
+    await waitForText('Actualizando movimientos…');
+    expect(listedDescriptions()).toEqual(SEEDED_NEWEST_FIRST);
+    expect(textOf(document.body)).not.toContain('Cargando movimientos…');
+
+    releaseResponse?.();
+    await waitForList(['Transferencia recibida']);
+    expect(textOf(document.body)).not.toContain('Actualizando movimientos…');
   });
 
   it('re-fetches and shows only the movements of the selected account', async () => {

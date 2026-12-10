@@ -4,6 +4,7 @@ import { computed, ref } from 'vue';
 import EmptyState from '../../../shared/ui/EmptyState.vue';
 import ErrorState from '../../../shared/ui/ErrorState.vue';
 import LoadingState from '../../../shared/ui/LoadingState.vue';
+import RefreshIndicator from '../../../shared/ui/RefreshIndicator.vue';
 import { useMovementsService } from '../api/movements-service';
 import AccountFilter from '../components/AccountFilter.vue';
 import MovementList from '../components/MovementList.vue';
@@ -43,6 +44,12 @@ const {
 
 const accounts = computed(() => accountData.value ?? []);
 const movements = computed(() => movementData.value ?? []);
+// El esqueleto solo se muestra si todavía no hay nada que mostrar. Al cambiar
+// el filtro o refrescar después de registrar, la lista anterior queda visible
+// (atenuada) y el indicador avisa que se está actualizando
+// (stale-while-revalidate), igual que en la app de Cuentas.
+const isFirstLoad = computed(() => movementsLoading.value && movementData.value === undefined);
+const isRefreshing = computed(() => movementsLoading.value && movementData.value !== undefined);
 const accountNames = computed(() =>
   Object.fromEntries(accounts.value.map((account) => [account.id, account.alias])),
 );
@@ -77,9 +84,12 @@ function onCreated(movement: Movement): void {
       {{ successMessage }}
     </p>
 
-    <h2 id="movements-title" class="text-lg font-semibold">Últimos movimientos</h2>
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <h2 id="movements-title" class="text-lg font-semibold">Últimos movimientos</h2>
+      <RefreshIndicator :active="isRefreshing" label="Actualizando movimientos…" />
+    </div>
 
-    <LoadingState v-if="movementsLoading" label="Cargando movimientos…" />
+    <LoadingState v-if="isFirstLoad" label="Cargando movimientos…" />
     <ErrorState
       v-else-if="movementsFailed"
       :error="movementsError"
@@ -89,6 +99,8 @@ function onCreated(movement: Movement): void {
     <EmptyState v-else-if="movements.length === 0" message="No hay movimientos para mostrar." />
     <MovementList
       v-else
+      class="transition-opacity"
+      :class="{ 'opacity-60': isRefreshing }"
       :movements="movements"
       :account-names="accountNames"
       @select="selectedMovementId = $event"
