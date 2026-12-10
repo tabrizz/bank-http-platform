@@ -41,14 +41,17 @@ Arriba de cada app hay una barra **"Modo demostración"** con el selector **"Sim
 - **Cuentas:** el cambio aplica a la **próxima consulta**; hay que pulsar "Recargar" o abrir un detalle.
 - **Movimientos:** al cambiar la opción, la pantalla vuelve a cargarse desde cero en el momento.
 
-| Opción                 | Qué hace la API simulada | Cómo verlo                                                                                                                                          |
-| ---------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Normal                 | Responde en ~400 ms      | —                                                                                                                                                   |
-| Respuesta lenta        | Tarda 2,5 s              | En Movimientos, el esqueleto del listado aparece apenas se elige. En Cuentas, abrir un detalle muestra el esqueleto (ver la nota sobre "Recargar"). |
-| Servicio no disponible | Responde 500             | En Cuentas, pulsar "Recargar" o abrir un detalle; en Movimientos se ve al elegirlo. Mensaje de error con botón "Reintentar".                        |
-| Sin conexión           | Simula una caída de red  | Igual que el anterior, con el mensaje "No pudimos conectarnos…".                                                                                    |
+| Opción                 | Qué hace la API simulada | Cómo verlo                                                                                                                                                                                                                                         |
+| ---------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Normal                 | Responde en ~400 ms      | —                                                                                                                                                                                                                                                  |
+| Respuesta lenta        | Tarda 2,5 s              | En Cuentas, "Recargar" muestra "Actualizando cuentas…" con la lista atenuada, y abrir un detalle muestra el esqueleto. En Movimientos, al elegirla se ve el esqueleto del listado; después, cambiar el filtro muestra "Actualizando movimientos…". |
+| Servicio no disponible | Responde 500             | En Cuentas, pulsar "Recargar" o abrir un detalle; en Movimientos se ve al elegirlo. Mensaje de error con botón "Reintentar".                                                                                                                       |
+| Sin conexión           | Simula una caída de red  | Igual que el anterior, con el mensaje "No pudimos conectarnos…".                                                                                                                                                                                   |
 
-**Nota sobre "Recargar" con respuesta lenta.** Cuando un listado ya tiene datos y se recarga, la app **no** vacía la pantalla para mostrar el esqueleto: deja visible la lista anterior y deshabilita el botón "Recargar" hasta que llega la nueva. Es intencional (_stale-while-revalidate_, ver [ADR-04](#adr-04-requeststore-observable-donde-gana-la-última-petición)): borrar datos válidos para mostrar un esqueleto empeora la experiencia. El esqueleto solo aparece cuando todavía no hay nada que mostrar, como en la primera carga o al abrir un detalle.
+**Carga inicial vs. actualización.** Las dos apps distinguen dos situaciones:
+
+- **Todavía no hay datos** (primera carga, abrir un detalle): se muestra un esqueleto con la misma forma que el contenido (en Cuentas, la grilla de tarjetas), para que la pantalla no salte cuando llegan los datos.
+- **Ya hay datos y se actualizan** ("Recargar" en Cuentas, cambiar el filtro o registrar un movimiento en Movimientos): la lista anterior **sigue visible, atenuada**, y junto al título aparece un spinner con "Actualizando cuentas…" o "Actualizando movimientos…". Es el patrón _stale-while-revalidate_ (ver [ADR-04](#adr-04-requeststore-observable-donde-gana-la-última-petición)): vaciar la pantalla para mostrar un esqueleto haría perder de vista datos válidos y, con una red rápida, solo produciría un parpadeo.
 
 En Movimientos, registrar un cargo mayor al saldo de la cuenta devuelve un 422 y el formulario muestra "Saldo insuficiente." en el campo Monto. Ese 422 y el aviso `[http-error]` aparecen en la consola del navegador a propósito: es el `onError` centralizado reportando el error.
 
