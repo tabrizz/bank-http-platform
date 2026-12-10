@@ -1,5 +1,5 @@
 import { setScenario } from '@fe-platform/mock-api';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db, renderApp, server, TEST_BASE_URL } from './render-app';
@@ -22,6 +22,31 @@ afterEach(() => {
 afterAll(() => server.close());
 
 describe('accounts list', () => {
+  it('keeps the accounts visible and announces the update while reloading', async () => {
+    const { user } = renderApp();
+    const list = await screen.findByRole('list', { name: 'Mis cuentas' });
+    let releaseResponse: (() => void) | undefined;
+    const gate = new Promise<void>((resolve) => {
+      releaseResponse = resolve;
+    });
+    server.use(
+      http.get(`${TEST_BASE_URL}/accounts`, async () => {
+        await gate;
+        return undefined;
+      }),
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Recargar' }));
+
+    expect(await screen.findByText('Actualizando cuentas…')).toBeTruthy();
+    expect(screen.getByRole('list', { name: 'Mis cuentas' })).toBe(list);
+    expect(screen.queryByRole('status', { name: 'Cargando cuentas…' })).toBeNull();
+
+    releaseResponse?.();
+    await waitFor(() => expect(screen.queryByText('Actualizando cuentas…')).toBeNull());
+    expect(screen.getByRole('list', { name: 'Mis cuentas' })).toBeTruthy();
+  });
+
   it('announces the loading state and then renders the seeded accounts', async () => {
     renderApp();
 

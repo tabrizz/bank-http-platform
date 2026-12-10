@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { EmptyState } from '../../../shared/ui/EmptyState';
 import { ErrorState } from '../../../shared/ui/ErrorState';
 import { LoadingState } from '../../../shared/ui/LoadingState';
+import { RefreshIndicator } from '../../../shared/ui/RefreshIndicator';
 import { useAccountsService } from '../api/accounts-service';
 import { AccountList } from '../components/AccountList';
 import { AccountDetailContainer } from './AccountDetailContainer';
@@ -18,6 +19,9 @@ export function AccountsContainer() {
   const [selectedId, setSelectedId] = useState<string | undefined>(undefined);
 
   const selected = accounts.data?.find((account) => account.id === selectedId);
+  // Recarga con datos ya en pantalla: se mantienen visibles (atenuados) y se
+  // avisa con el indicador, en vez de vaciar la lista para mostrar el esqueleto.
+  const isRefreshing = accounts.isLoading && accounts.data !== undefined;
 
   return (
     <section
@@ -26,9 +30,12 @@ export function AccountsContainer() {
       className="flex flex-col gap-4"
     >
       <div className="flex items-center justify-between gap-4">
-        <h2 id="accounts-title" className="text-xl font-semibold text-ink">
-          Mis cuentas
-        </h2>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h2 id="accounts-title" className="text-xl font-semibold text-ink">
+            Mis cuentas
+          </h2>
+          <RefreshIndicator active={isRefreshing} label="Actualizando cuentas…" />
+        </div>
         <button
           type="button"
           onClick={() => void accounts.refetch()}
@@ -55,10 +62,14 @@ export function AccountsContainer() {
     if (accounts.isError) {
       return <ErrorState error={accounts.error} onRetry={() => void accounts.refetch()} />;
     }
-    if (!accounts.data) return <LoadingState label="Cargando cuentas…" />;
+    if (!accounts.data) return <LoadingState label="Cargando cuentas…" layout="grid" />;
     if (accounts.data.length === 0) {
       return <EmptyState>Aún no tienes cuentas registradas.</EmptyState>;
     }
-    return <AccountList accounts={accounts.data} onSelect={setSelectedId} />;
+    return (
+      <div className={isRefreshing ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
+        <AccountList accounts={accounts.data} onSelect={setSelectedId} />
+      </div>
+    );
   }
 }
