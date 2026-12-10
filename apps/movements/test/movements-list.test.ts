@@ -30,6 +30,17 @@ async function waitForList(expected: string[]): Promise<void> {
   await vi.waitFor(() => expect(listedDescriptions()).toEqual(expected), { timeout: 3000 });
 }
 
+describe('Header', () => {
+  it('links to the accounts app, which runs as a separate application', () => {
+    mountApp();
+
+    const link = [...document.body.querySelectorAll('a')].find((anchor) =>
+      textOf(anchor).startsWith('Ver cuentas'),
+    );
+    expect(link?.getAttribute('href')).toBe('http://localhost:5173');
+  });
+});
+
 describe('Movements list', () => {
   it('announces loading and then shows the seeded movements newest first', async () => {
     mountApp();

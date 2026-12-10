@@ -16,7 +16,7 @@ Stack: Vue 3.5 con `<script setup>`, Vite 8, Reka UI (diálogos), Tailwind CSS v
 
 ## Ejecutar
 
-Desde la raíz del monorepo, después de `pnpm install` y `pnpm build`:
+Desde la raíz del monorepo, `pnpm dev` compila las librerías y levanta esta app junto con la de Cuentas. Para trabajar solo en esta (después de `pnpm install` y `pnpm build`):
 
 ```bash
 pnpm --filter @fe-platform/movements-app dev      # http://localhost:5174
@@ -28,10 +28,11 @@ Con los mocks activos aparece la barra "Modo demostración". Al cambiar la opci�
 
 No hace falta ningún `.env`: las variables son opcionales y sus valores por defecto están en `.env.example`.
 
-| Variable            | Por defecto | Efecto                                            |
-| ------------------- | ----------- | ------------------------------------------------- |
-| `VITE_USE_MOCKS`    | `true`      | `false` desactiva MSW y la barra de demostración. |
-| `VITE_API_BASE_URL` | `/api`      | URL base del cliente HTTP y de los mocks.         |
+| Variable                | Por defecto             | Efecto                                            |
+| ----------------------- | ----------------------- | ------------------------------------------------- |
+| `VITE_USE_MOCKS`        | `true`                  | `false` desactiva MSW y la barra de demostración. |
+| `VITE_API_BASE_URL`     | `/api`                  | URL base del cliente HTTP y de los mocks.         |
+| `VITE_ACCOUNTS_APP_URL` | `http://localhost:5173` | Destino del link "Ver cuentas" del encabezado.    |
 
 ## Estructura
 
