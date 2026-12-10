@@ -49,8 +49,7 @@ src/
     components/            presentacionales: filtro, lista, ítem, detalle y formulario (props y eventos)
     validation.ts          validación en el cliente que replica las reglas del backend
   shared/
-    http/api-error.ts      lee { code, message, fields } del cuerpo de un HttpError
-    ui/                    BaseDialog (Reka UI), estados de carga, error y vacío, textos de error
+    ui/                    BaseDialog (Reka UI), estados de carga, error, vacío y actualización (textos de error: @fe-platform/error-messages)
   dev/ScenarioSwitcher.vue barra "Modo demostración" (solo con mocks)
 ```
 
@@ -62,5 +61,4 @@ La validación del cliente da respuesta inmediata, pero el servidor sigue mandan
 | --------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `movements-list.test.ts`    | Integración | App completa con MSW: carga, filtro por cuenta, error y reintento, vacío, detalle accesible, barra de demo.                             |
 | `register-movement.test.ts` | Integración | Registro exitoso, `422` con mensaje por campo, validación local sin llamar al servidor, botón deshabilitado durante el envío, cancelar. |
-| `error-message.test.ts`     | Unitario    | Textos de error por `kind` y status.                                                                                                    |
 | `formatters.test.ts`        | Unitario    | Montos con signo, saldos y etiquetas.                                                                                                   |

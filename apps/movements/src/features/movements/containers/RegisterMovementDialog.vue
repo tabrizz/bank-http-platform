@@ -1,10 +1,9 @@
 <script setup lang="ts">
+import { getErrorMessage, getFieldErrors } from '@fe-platform/error-messages';
 import { REQUEST_STATUS } from '@fe-platform/http-client';
 import { useMutation } from '@fe-platform/http-client-vue';
 import { computed, ref, watch } from 'vue';
-import { getFieldErrors } from '../../../shared/http/api-error';
 import BaseDialog from '../../../shared/ui/BaseDialog.vue';
-import { getErrorMessage } from '../../../shared/ui/error-message';
 import { useMovementsService } from '../api/movements-service';
 import MovementForm from '../components/MovementForm.vue';
 import type { AccountOption, Movement, NewMovement } from '../types';

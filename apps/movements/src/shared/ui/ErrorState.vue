@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { HttpError } from '@fe-platform/http-client';
 import { computed } from 'vue';
-import { getErrorMessage } from './error-message';
+import { getErrorMessage } from '@fe-platform/error-messages';
 
 /**
  * Bloque de error con opción de reintentar. Solo muestra y avisa: quién
